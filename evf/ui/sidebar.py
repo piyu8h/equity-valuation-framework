@@ -1,0 +1,129 @@
+"""Sidebar: case header, New Analysis (with confirmation), progress, unresolved items, Save/Load."""
+from __future__ import annotations
+
+import streamlit as st
+
+from evf.analysis import CaseAnalysis
+from evf.config_loader import ReadingPack
+from evf.examples import build_case, load_examples
+from evf.interview import flow
+from evf.session.state import (CaseState, install_loaded_case, load_case_bytes, reset_session, save_case_bytes)
+from evf.ui.common import STATUS_ICON, go, wkey
+
+CONFIRM_KEY = "confirm_reset"  # not case data; deleted by the reset itself
+
+
+@st.cache_resource
+def practice_examples() -> dict:
+    return load_examples("reading17")
+
+
+def _module_state(p: ReadingPack, c: CaseState, an: CaseAnalysis, mid: str) -> str:
+    if mid in flow.INTERVIEW_MODULES:
+        state = flow.module_status(p, mid, c.facts).state
+        if mid == "m6":
+            if an.stale_selection:
+                return "stale"
+            if state == "complete" and not c.selection:
+                return "in_progress"
+        return state
+    if mid == "m7":
+        if not an.outcomes:
+            return "not_started"
+        return "complete" if all(o.result.ok for o in an.outcomes.values()) else "in_progress"
+    if mid == "m8":
+        i = c.interpretation
+        return "complete" if i.get("point_estimate") is not None and i.get("approach_rationale") else (
+            "in_progress" if i else "not_started")
+    if mid == "m9":
+        i = c.interpretation
+        return "complete" if i.get("conclusion") and i.get("thesis") else ("in_progress" if i.get("thesis") or i.get("conclusion") else "not_started")
+    return "not_started"
+
+
+def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
+    sb = st.sidebar
+    sb.markdown("### Equity Valuation Framework")
+    sb.caption("CFA L2 Reading 17 · Applications and Processes")
+    sb.markdown(f"**Case:** {c.company_name or '_new case_'}  \n<small>Case ID {c.case_id}</small>", unsafe_allow_html=True)
+
+    # ---- New Analysis (FR-R.1, R.2)
+    if not st.session_state.get(CONFIRM_KEY):
+        if sb.button("New analysis", type="primary", icon=":material/restart_alt:", width="stretch", key="btn_new"):
+            if c.is_empty():
+                reset_session(st.session_state)
+            else:
+                st.session_state[CONFIRM_KEY] = True
+            st.rerun()
+    else:
+        sb.warning(f"Erase **all** data for **{c.company_name or 'the current case'}** (answers, assumptions, inputs, "
+                   "results, report and uploaded files) and start a new analysis? This cannot be undone unless you saved the case.")
+        sb.download_button("Save this case first (optional)", save_case_bytes(c), f"EVF_case_{c.case_id}.json",
+                           "application/json", key="btn_save_before_reset", icon=":material/save:", width="stretch")
+        a, b = sb.columns(2)
+        if a.button("Yes, erase", type="primary", key="btn_confirm_reset"):
+            reset_session(st.session_state)
+            st.rerun()
+        if b.button("Cancel", key="btn_cancel_reset"):
+            st.session_state.pop(CONFIRM_KEY, None)
+            st.rerun()
+
+    # ---- Progress (FR-0.6)
+    sb.markdown("#### Progress")
+    current_step = None
+    for m in p.modules:
+        ps = m["process_step"]
+        if ps != current_step:
+            sb.caption(f"Step {ps}: {p.interview['process_steps'][ps]}" + (" + 2: forecast" if m["id"] == "m7" else ""))
+            current_step = ps
+        state = _module_state(p, c, an, m["id"])
+        label = f"{STATUS_ICON[state]}  {m['number']}. {m['title']}"
+        if sb.button(label, key=wkey(c, "nav", m["id"]), width="stretch",
+                     type="primary" if c.nav.get("module") == m["id"] else "secondary"):
+            go(m["id"])
+            st.rerun()
+    sb.caption("○ not started · ◐ in progress · ● complete · ◑ has open items · ⚠ needs revisiting")
+
+    # ---- Unresolved (FR-0.3)
+    unresolved = an.unresolved
+    with sb.expander(f"Unresolved assumptions ({len(unresolved)})", icon=":material/help:"):
+        if not unresolved:
+            st.write("None.")
+        for u in unresolved:
+            mod = p.module(u["module"]) if u["module"] != "?" else None
+            st.markdown(f"- {'**' if u['critical'] else ''}{u['label']}{'**' if u['critical'] else ''}: {u['status']}"
+                        + (f" (Module {mod['number']})" if mod else ""))
+    if an.alerts:
+        with sb.expander(f"Consistency checks ({len(an.alerts)})", icon=":material/rule:"):
+            for a in an.alerts:
+                st.markdown(f"- {a['text']}")
+
+    # ---- Practice cases (fictional; always loaded into a fresh case)
+    with sb.expander("Practice cases (fictional)", icon=":material/school:"):
+        exs = practice_examples()
+        pick = st.selectbox("Choose a practice case", list(exs), format_func=lambda k: exs[k]["title"], key=wkey(c, "ex_pick"))
+        ok = True
+        if not c.is_empty():
+            ok = st.checkbox(f"I understand this erases the current case ({c.company_name or 'unnamed'})", key=wkey(c, "ex_ok"))
+        if st.button("Load practice case", key=wkey(c, "ex_load"), disabled=not ok, width="stretch"):
+            install_loaded_case(st.session_state, build_case(p, exs[pick]))
+            st.rerun()
+        st.caption("Invented companies and numbers, tagged 'Illustrative assumption'. Opens at Module 6.")
+
+    # ---- Save / Load (FR-R.7)
+    with sb.expander("Save or load a case", icon=":material/save:"):
+        st.caption("Nothing is stored by the app. 'Save' downloads a file to your computer; 'Load' replaces the current case.")
+        st.download_button("Save case to file", save_case_bytes(c), f"EVF_case_{c.case_id}.json", "application/json",
+                           key=wkey(c, "save"), icon=":material/download:", width="stretch")
+        up = st.file_uploader("Load a saved case (.json)", type=["json"], key=wkey(c, "load"))
+        if up is not None:
+            try:
+                loaded = load_case_bytes(up.getvalue())
+                if st.button("Replace the current case with this file", key=wkey(c, "load_go"), type="primary"):
+                    install_loaded_case(st.session_state, loaded)
+                    st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+            except Exception:  # noqa: BLE001
+                st.error("This file could not be read as a saved case.")
+    sb.caption("Educational tool. Not investment advice.")

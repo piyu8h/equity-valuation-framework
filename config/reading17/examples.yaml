@@ -1,0 +1,242 @@
+﻿# Five FICTIONAL practice cases (the Stage 5 test scenarios). All companies and numbers are invented
+# for learning; every input is tagged "Illustrative assumption". Loading one always resets the session first.
+
+s1:
+  title: "Practice 1: Mature dividend payer"
+  facts:
+    company_name: "Steadfast Consumer Brands (practice case)"
+    ticker: "STDF"
+    exchange: "Fictional Exchange"
+    industry: "Consumer staples"
+    country: "United States"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: equity_research
+    interest: minority
+    audience: self
+    horizon: 3to5
+    listed: "yes"
+    market_price: 52.0
+    market_price_source: "Illustrative (practice case)"
+    market_price_date: "2026-12-01"
+    profile_model: "Sells branded household products through supermarkets worldwide."
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: significant
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    force_entrants: low
+    force_substitutes: medium
+    force_buyers: high
+    force_suppliers: low
+    force_rivalry: medium
+    strategy: differentiation
+    execution: strong
+    data_history: "3+"
+    data_forecast: high
+    data_dividends: "yes"
+    data_comps: good
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    ddm: {mode: gordon, params: {d0: 2.0, g: 4.0, r: 8.5}}
+    fcfe: {mode: direct, params: {fcfe0: 1100, g1: 5, n: 5, g2: 3, r: 8.5, shares: 500}}
+    fcff: {mode: direct, params: {fcff0: 1500, g1: 5, n: 5, g2: 3, wacc: 7.5, debt: 4000, shares: 500}}
+    multiples: {mode: "P/E", params: {metric: 2.9}, rows: [{Company: "Peer A", Multiple: 16}, {Company: "Peer B", Multiple: 18}, {Company: "Peer C", Multiple: 19}, {Company: "Peer D", Multiple: 21}]}
+    ri: {mode: single, params: {b0: 12, roe: 22, r: 8.5, g: 3}}
+
+s2:
+  title: "Practice 2: High-growth company, limited earnings"
+  facts:
+    company_name: "Nimbus Cloud Software (practice case)"
+    ticker: "NMBS"
+    industry: "Software"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: buy_hold_sell
+    interest: minority
+    audience: self
+    horizon: gt5
+    listed: "yes"
+    market_price: 38.0
+    market_price_source: "Illustrative (practice case)"
+    segments_count: "1"
+    growth_stage: high_growth
+    profitability: loss_making
+    earnings_growth_estimable: partly
+    earnings_stability: volatile
+    dividends: none
+    fcf_sign: negative
+    leverage: low
+    leverage_change: "no"
+    intangibles: significant
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    force_entrants: medium
+    force_substitutes: medium
+    force_buyers: medium
+    force_suppliers: low
+    force_rivalry: high
+    strategy: differentiation
+    execution: mixed
+    data_history: "3+"
+    data_forecast: medium
+    data_comps: good
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    fcff: {mode: explicit, params: {g2: 3.5, wacc: 9.5, debt: 200, cash: 900, shares: 300}, rows: [{Year: 1, FCFF: -120}, {Year: 2, FCFF: -40}, {Year: 3, FCFF: 60}, {Year: 4, FCFF: 180}, {Year: 5, FCFF: 320}, {Year: 6, FCFF: 450}, {Year: 7, FCFF: 560}]}
+    ri: {mode: single, params: {b0: 6, roe: 7, r: 10, g: 3}}
+    multiples: {mode: "EV/Sales", params: {metric: 1500, net_debt: -700, shares: 300}, rows: [{Company: "Peer A", Multiple: 6}, {Company: "Peer B", Multiple: 8}, {Company: "Peer C", Multiple: 9}, {Company: "Peer D", Multiple: 11}]}
+
+s3:
+  title: "Practice 3: Diversified conglomerate (sum-of-the-parts)"
+  facts:
+    company_name: "Meridian Industries Group (practice case)"
+    ticker: "MRDN"
+    industry: "Diversified industrials"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: equity_research
+    interest: minority
+    audience: committee
+    horizon: 3to5
+    listed: "yes"
+    market_price: 21.0
+    market_price_source: "Illustrative (practice case)"
+    segments_count: "3+"
+    segments_diverse: "yes"
+    segments: [{Segment: Aerospace, Industry: Aerospace, "% of revenue": 30, "% of profit": 35}, {Segment: Chemicals, Industry: Chemicals, "% of revenue": 25, "% of profit": 25}, {Segment: Retail, Industry: Retail, "% of revenue": 35, "% of profit": 25}, {Segment: Insurance, Industry: Insurance, "% of revenue": 10, "% of profit": 15}]
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: moderate
+    asset_type: asset_heavy
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    data_history: "3+"
+    data_forecast: medium
+    data_dividends: "yes"
+    data_comps: weak
+    data_segments: "yes"
+    data_asset_values: partial
+    data_book_reliable: "yes"
+  inputs:
+    sotp: {mode: standard, params: {corporate_costs: 600, net_debt: 5000, shares: 400}, rows: [{Segment: Aerospace, Metric: 900, Multiple: 11}, {Segment: Chemicals, Metric: 700, Multiple: 8}, {Segment: Retail, "Direct value": 2500}, {Segment: Insurance, Metric: 400, Multiple: 9}]}
+    ddm: {mode: two_stage, params: {d0: 1.2, g1: 3, n: 5, g2: 2.5, r: 8}}
+    fcff: {mode: direct, params: {fcff0: 900, g1: 3, n: 5, g2: 2.5, wacc: 8, debt: 5000, shares: 400}}
+
+s4:
+  title: "Practice 4: Financially distressed company"
+  facts:
+    company_name: "Harbor Steel Works (practice case)"
+    ticker: "HBSW"
+    industry: "Steel"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: buy_hold_sell
+    interest: minority
+    audience: self
+    horizon: lt1
+    listed: "yes"
+    market_price: 1.10
+    market_price_source: "Illustrative (practice case)"
+    segments_count: "1"
+    growth_stage: declining
+    profitability: loss_making
+    earnings_growth_estimable: "no"
+    earnings_stability: volatile
+    dividends: recently_cut
+    fcf_sign: negative
+    leverage: high
+    leverage_change: "yes"
+    intangibles: minor
+    asset_type: asset_heavy
+    distress_signals: [recurring_losses, covenant]
+    going_concern: uncertain
+    value_definition: intrinsic
+    perspective: minority
+    force_entrants: low
+    force_substitutes: medium
+    force_buyers: high
+    force_suppliers: high
+    force_rivalry: high
+    chk_B10: warning
+    chk_B10_ev: "Covenant waiver obtained in Q3; headroom below 5% (practice case)."
+    chk_part_B: done
+    data_history: "3+"
+    data_forecast: low
+    data_dividends: "yes"
+    data_comps: weak
+    data_asset_values: partial
+    data_book_reliable: unknown
+  inputs:
+    liquidation: {mode: standard, params: {liabilities: 1000, liq_costs: 80, shares: 150}, rows: [{Asset: Plant, "Book value": 1200, "Forced recovery %": 35, "Orderly recovery %": 55}, {Asset: Inventory, "Book value": 400, "Forced recovery %": 40, "Orderly recovery %": 70}, {Asset: Receivables, "Book value": 300, "Forced recovery %": 70, "Orderly recovery %": 90}]}
+    asset_based: {mode: standard, params: {liabilities: 1000, shares: 150}, rows: [{Asset: Plant, "Book value": 1200, "Market value": 760}, {Asset: Inventory, "Book value": 400, "Market value": 280}, {Asset: Receivables, "Book value": 300, "Market value": 270}]}
+
+s5:
+  title: "Practice 5: Controlling-interest acquisition"
+  facts:
+    company_name: "Brightline Logistics (practice case)"
+    ticker: "BRTL"
+    industry: "Logistics"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: ma
+    interest: controlling
+    buyer_type: strategic
+    audience: board
+    listed: "yes"
+    market_price: 30.0
+    market_price_source: "Illustrative (practice case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "yes"
+    intangibles: moderate
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: investment
+    synergies: quantifiable
+    perspective: controlling
+    data_history: "3+"
+    data_forecast: high
+    data_dividends: "yes"
+    data_comps: good
+    data_transactions: "yes"
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    fcff: {mode: components, params: {ebit: 800, tax_rate: 25, dep: 150, fcinv: 250, wcinv: 40, g1: 4, n: 5, g2: 2.5, wacc: 8, debt: 2500, cash: 300, synergies: 1200, shares: 200}}
+    fcfe: {mode: direct, params: {fcfe0: 380, g1: 4, n: 5, g2: 2.5, r: 9.5, shares: 200}}
+    multiples: {mode: "EV/EBITDA", params: {metric: 950, net_debt: 2200, shares: 200}, rows: [{Company: "Peer A", Multiple: 9}, {Company: "Peer B", Multiple: 10}, {Company: "Peer C", Multiple: 11}, {Company: "Peer D", Multiple: 12}]}
+    ri: {mode: single, params: {b0: 18, roe: 16, r: 9.5, g: 2.5}}

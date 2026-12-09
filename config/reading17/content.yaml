@@ -1,0 +1,224 @@
+# Educational content for Reading 17. Paraphrased from the source pages; never copied verbatim.
+# Source tags: R17 = your Reading 17 pages (with page); CFA = wider CFA L2; S = supplementary.
+
+welcome:
+  title: "How this works (2-minute read)"
+  points:
+    - "**Nine modules, in the order of the valuation process in Reading 17.** Modules 1-5 are a guided interview, one question per screen. Module 6 recommends methods, 7 runs them, 8 interprets the results, 9 writes the report."
+    - "**You can answer 'I don't know'.** The app then explains the concept and records the item as an unresolved assumption (see the sidebar). Nothing is guessed for you."
+    - "**Every number carries a source tag:** User-provided, External source, Calculated or Illustrative assumption. The report says which is which."
+    - "**Want to see it working first?** Open *Practice cases (fictional)* in the sidebar and load one. It opens at Module 6 with invented numbers."
+    - "**Nothing is stored.** Refreshing or closing the browser tab, or pressing *New analysis* (it asks first), erases the case. Use *Save or load a case* in the sidebar to keep a file on your computer."
+  footer: "Educational tool for CFA Level II Reading 17. Not investment advice."
+
+module_intros:
+  m1: "Every valuation starts with its purpose. The reading stresses that the analyst should be aware of the purpose of the valuation, because it decides which definition of value is relevant (R17 p2)."
+  m2: "Step 1 of the valuation process is to understand the business (R17 p2). These questions build a profile of the company and record the characteristics that guide the choice of model."
+  m3: "Here you fix three assumptions that underpin the valuation: whether the company is a going concern, which definition of value applies, and whose perspective you take."
+  m4: "Industry attractiveness (long-term profitability) is determined by the interaction of Porter's five forces. The company's competitive strategy, and how well it executes it, decide its position within the industry (R17 p4)."
+  m5: "Valuation is built on the information in financial reports, so the analyst examines the income statement, balance sheet and notes. Firms with more transparent earnings tend to have higher market values (R17 p4). Classify each item, and give evidence for any concern. A warning sign is not proof of wrongdoing."
+  m6: "The reading's three criteria for choosing a model: does it fit the company's characteristics, is it appropriate given the quality and availability of data, and does it suit the purpose of the analysis (R17 p7)? The engine below applies these criteria transparently. You decide the final selection."
+  m7: "Enter inputs only for the methods you selected. Every input carries a provenance tag. Calculations do not run while required inputs are missing; the app never fills gaps with made-up data."
+  m8: "Do not average the estimates mechanically. Using several models and examining the differences reveals how assumptions and perspective affect value (R17 p7)."
+  m9: "The report separates facts, estimates, assumptions and analyst judgement. You write the thesis and the conclusion; the app assembles everything else from the case."
+
+concepts:
+  valuation:
+    title: "Valuation"
+    source: "R17 p1-p2"
+    text: "Valuation estimates an asset's value in one of two ways: (1) with a model built on the variables the analyst believes drive fundamental value, or (2) by comparing the asset with the observable market value of similar assets. Valuation is not an end in itself; it is a tool for objectives such as stock selection or evaluating a merger."
+  intrinsic_value:
+    title: "Intrinsic value"
+    source: "R17 p1"
+    text: "Intrinsic value is the value someone would assign with a complete understanding of the asset's (or issuing firm's) characteristics. Markets are not perfectly informationally efficient, so prices can differ from intrinsic values."
+  price_vs_value:
+    title: "Price is not intrinsic value"
+    source: "R17 p1-p2"
+    text: "The market price is what the stock trades for; intrinsic value is what it is worth given a complete understanding of its characteristics. They can diverge. The reading adds that market price should reflect fair market value over time if the market is confident that management acts in equity investors' interests. That is a condition, not a guarantee."
+  mispricing:
+    title: "Perceived mispricing"
+    source: "R17 p1"
+    text: "The mispricing an analyst perceives has two sources: IV(analyst) - price = [IV(actual) - price] + [IV(analyst) - IV(actual)]. The first bracket is actual mispricing; the second is valuation error. A gap between your estimate and the price may simply be your own error."
+  going_concern:
+    title: "Going-concern assumption"
+    source: "R17 p2"
+    text: "The going-concern assumption is that the company will continue to operate as a business rather than go out of business. The valuation models in this topic area all rest on it."
+  liquidation_value:
+    title: "Liquidation and orderly liquidation value"
+    source: "R17 p2"
+    text: "When the company cannot be assumed to survive, liquidation value estimates what its assets would bring if sold separately, net of its liabilities. Orderly liquidation value assumes the assets can be sold over time, so they fetch better prices."
+  definitions_of_value:
+    title: "Definitions of value"
+    source: "R17 p2"
+    text: "Intrinsic value is the most relevant definition for an analyst valuing public equities and for most investment decisions. Fair market value is the price at which a hypothetical willing, informed and able seller would trade with a willing, informed and able buyer; it is similar to fair value in financial reporting. Investment value is the value to a particular buyer, reflecting that buyer's needs, expectations and perceived synergies; it may be more appropriate for acquisitions."
+  investment_value:
+    title: "Investment value"
+    source: "R17 p2"
+    text: "Investment value is the value of a stock to a particular buyer. It depends on the buyer's specific needs and expectations and on perceived synergies with the buyer's existing assets. Two buyers can rationally assign different investment values to the same company."
+  purpose_matters:
+    title: "Why the purpose matters"
+    source: "R17 p2, p7"
+    text: "The purpose determines the definition of value and the perspective. For example, valuing a controlling interest for a purchase offer differs from valuing a minority stake: the controlling buyer can set dividend policy, so a cash-flow model may be more appropriate than a dividend model (R17 p7). The reading's Professor's Note adds that the tools are the same whatever the scenario (R17 p2); what changes is how you apply them."
+  applications:
+    title: "Applications of equity valuation"
+    source: "R17 p3-p4"
+    text: "Stock selection (comparing intrinsic value with price, and price with comparable stocks); reading the market (inferring the expectations in prices); projecting the value of corporate actions (mergers, acquisitions, divestitures, MBOs, recapitalisations); fairness opinions (on the price received by minority shareholders); planning and consulting (evaluating corporate strategies); communication with analysts and investors; valuation of private businesses; and portfolio management (valuation matters most in planning and executing the investment plan)."
+  reading_the_market:
+    title: "Reading the market"
+    source: "R17 p3"
+    text: "Current prices implicitly contain investors' expectations about the variables that drive value, such as earnings growth and expected return. An analyst can estimate those expectations by comparing price with intrinsic value, e.g., by solving for the growth rate that makes a model value equal the price."
+  valuation_process:
+    title: "The equity valuation process"
+    source: "R17 p2-p3"
+    text: "(1) Understand the business. (2) Forecast company performance. (3) Select the appropriate valuation model. (4) Convert the forecasts into a valuation. (5) Apply the valuation conclusions."
+  control_vs_minority:
+    title: "Control vs minority perspective"
+    source: "R17 p7; CFA"
+    text: "A controlling owner can set dividend policy, capital structure and strategy, so dividends paid today are not a constraint (R17 p7). A minority holder receives what the company chooses to distribute. Control values may include a control premium (CFA, supplementary)."
+  five_forces:
+    title: "Porter's five forces"
+    source: "R17 p4"
+    text: "The five elements of industry structure: threat of new entrants, threat of substitutes, bargaining power of buyers, bargaining power of suppliers, and rivalry among existing competitors. Their interaction determines how attractive (profitable in the long run) an industry is."
+  generic_strategies:
+    title: "Generic competitive strategies"
+    source: "R17 p4"
+    text: "Cost leadership: being the lowest-cost producer. Product differentiation: adding features or services that let the product command a premium price. Focus: using one of those two strategies within a particular segment of the industry. After identifying the strategy, evaluate how well the company has executed it over time."
+  quality_of_information:
+    title: "Quality of financial statement information"
+    source: "R17 p4-p5"
+    text: "Valuation depends on financial factors being disclosed in enough detail and accurately. Quality-of-earnings issues fall into categories: premature revenue recognition; reclassifying gains and non-operating income; expense recognition and losses; amortisation, depreciation and discount rates; and off-balance-sheet issues. The reading also lists ten warning signs of poor earnings quality."
+  absolute_valuation:
+    title: "Absolute valuation models"
+    source: "R17 p5-p6"
+    text: "An absolute model estimates intrinsic value from the asset's own investment characteristics, without regard to other firms. Present-value models discount expected cash flows: dividends (DDM), free cash flow, or residual income. Asset-based models sum the market values of the assets the firm owns or controls."
+  relative_valuation:
+    title: "Relative valuation models"
+    source: "R17 p6"
+    text: "A relative model values an asset against other assets, most commonly using a price multiple such as P/E. A higher P/E than comparable firms means the stock is relatively overvalued, which is not necessarily overvalued on an intrinsic basis."
+  sotp:
+    title: "Sum-of-the-parts valuation"
+    source: "R17 p6"
+    text: "Value each division separately and add the values up; also called breakup value or private market value. Especially useful when divisions have different business models and risk characteristics, as in a conglomerate."
+  conglomerate_discount:
+    title: "Conglomerate discount"
+    source: "R17 p6"
+    text: "The amount by which the market value of a multi-industry company under-represents its sum-of-the-parts value. Three explanations: (1) internal capital inefficiency (capital not allocated on sound decisions); (2) endogenous factors (e.g., unrelated acquisitions to hide poor performance); (3) research measurement errors (the discount may not really exist)."
+  model_selection:
+    title: "Criteria for choosing a valuation model"
+    source: "R17 p7"
+    text: "Does the model fit the company's characteristics (does it pay dividends? can earnings growth be estimated? does it have significant intangible assets?), is it appropriate given the quality and availability of input data, and does it suit the purpose of the analysis? An analyst need not use only one model: comparing several shows how assumptions and perspective affect the estimates."
+  ddm:
+    title: "Dividend discount model"
+    source: "R17 p5; formulas CFA"
+    text: "The DDM values a share as the present value of all expected dividends, discounted at the required return on equity. Gordon (constant growth): V0 = D1 / (r - g). Multi-stage models discount explicit dividends, then add a terminal value."
+  fcf_models:
+    title: "Free cash flow models"
+    source: "R17 p5-p6; formulas CFA"
+    text: "Equity holders are entitled to more than just dividends, so free cash flow models use all cash flow not payable to senior claims. FCFE (to equity) is discounted at the required return on equity; FCFF (to the firm) is discounted at the WACC, and debt is then subtracted to get equity value."
+  residual_income:
+    title: "Residual income model"
+    source: "R17 p5-p6 (listed); formulas CFA"
+    text: "Value = current book value + present value of expected residual income, where residual income = net income - (cost of equity x beginning book value). Single-stage: V0 = B0 + (ROE - r) x B0 / (r - g)."
+  asset_based:
+    title: "Asset-based valuation"
+    source: "R17 p6"
+    text: "Estimates the firm's value as the sum of the market values of the assets it owns or controls, less liabilities. Commonly used for firms that own or control natural resources such as oil fields, coal deposits and mineral claims."
+
+# Module 5 checklist (items paraphrased from R17 p4-p5)
+checklist:
+  - {id: A1, part: A, title: "Accelerating or premature revenue recognition", source: "R17 p4", look_for: "Sales recorded or customers billed before goods are shipped or accepted; changes in revenue-recognition policy.", where: "Revenue-recognition note; receivables trend", why: "Inflates current revenue and earnings, so forecasts start from too high a base."}
+  - {id: A1b, part: A, title: "Bill-and-hold transactions", source: "R17 p4", look_for: "Items billed in advance and held for future delivery.", where: "Revenue note; MD&A; inventory and receivables", why: "Can hide a decline in operating performance and boost reported revenue."}
+  - {id: A2, part: A, title: "Reclassification of gains and non-operating income", source: "R17 p4-p5", look_for: "Gains from peripheral activities shown as operating income.", where: "Income statement classification; segment note", why: "Distorts continuing-operations results and can hide underperformance."}
+  - {id: A3, part: A, title: "Expense recognition, capitalisation and reserves", source: "R17 p5", look_for: "Delayed expense recognition; capitalised costs; operating expenses classified as non-operating; changes in reserves (bad debts, litigation).", where: "Accounting-policy notes; provisions note; capitalised-cost disclosures", why: "Increases operating income now at the expense of later periods."}
+  - {id: A4, part: A, title: "Depreciation, amortisation and discount-rate assumptions", source: "R17 p5", look_for: "Longer useful lives, changed methods, pension discount rates that reduce current expense.", where: "PP&E and intangibles notes; pension note", why: "Defers expense recognition to later periods."}
+  - {id: A5, part: A, title: "Off-balance-sheet financing", source: "R17 p5", look_for: "Special purpose entities (sales booked to an SPE; obscured assets or liabilities); leases structured to keep liabilities off the balance sheet. Note (S): under IFRS 16 / ASC 842 most leases are now on the balance sheet.", where: "Commitments, leases and consolidation notes", why: "Understates liabilities and risk; may need to be added to debt."}
+  - {id: B1, part: B, title: "Past regulatory (SEC) violations or late filings", source: "R17 p5", look_for: "Enforcement actions, restatements, late filings.", where: "Regulator databases; filing history", why: "Signals weak reporting controls."}
+  - {id: B2, part: B, title: "Related-party transactions", source: "R17 p5", look_for: "Sales, purchases, loans or leases with insiders or affiliates.", where: "Related-party note; proxy statement", why: "Terms may not be at arm's length."}
+  - {id: B3, part: B, title: "Excessive loans to officers, employees or directors", source: "R17 p5", look_for: "Material or growing insider loans.", where: "Related-party note; proxy statement", why: "Governance weakness; potential diversion of resources."}
+  - {id: B4, part: B, title: "Poor accounting disclosures", source: "R17 p5", look_for: "Thin segment information, vague accounting assumptions and policies, inadequate discussion of negative factors.", where: "Segment note; policies note; MD&A", why: "Limits the analyst's ability to verify the numbers."}
+  - {id: B5, part: B, title: "High management or director turnover", source: "R17 p5", look_for: "Frequent CFO/CEO or board departures.", where: "Press releases; proxy statements", why: "May indicate internal disagreement or problems."}
+  - {id: B6, part: B, title: "Consulting services provided by the audit firm", source: "R17 p5", look_for: "Large non-audit fees paid to the auditor.", where: "Auditor fee disclosure", why: "Can compromise auditor independence."}
+  - {id: B7, part: B, title: "Disputes with and/or changes in auditors", source: "R17 p5", look_for: "Auditor resignations, dismissals, disagreements.", where: "Auditor change filings; audit report", why: "Possible disagreement over accounting treatment."}
+  - {id: B8, part: B, title: "Executive compensation tied to profitability or stock price", source: "R17 p5", look_for: "Heavy reliance on earnings- or price-linked bonuses and options.", where: "Remuneration report / proxy", why: "Creates incentives to manage reported earnings."}
+  - {id: B9, part: B, title: "Declining margins or market share", source: "R17 p5", look_for: "Falling gross/operating margins or market share.", where: "Income statement trends; industry data", why: "Creates pressure to present better results than the business delivers."}
+  - {id: B10, part: B, title: "Pressure to meet debt covenants or earnings expectations", source: "R17 p5", look_for: "Tight covenant headroom; a history of just meeting consensus.", where: "Debt note; earnings history vs consensus", why: "Raises the incentive for aggressive accounting."}
+  - {id: C1, part: C, title: "Operating cash flow persistently below net income", source: "CFA", look_for: "CFO/NI ratio below 1 for several years.", where: "Cash flow statement", why: "Earnings may be accrual-driven rather than cash-backed."}
+  - {id: C2, part: C, title: "Receivables or inventory growing faster than revenue", source: "CFA", look_for: "DSO or inventory days rising.", where: "Balance sheet vs income statement", why: "May signal aggressive revenue recognition or obsolete stock."}
+
+checklist_classes:
+  - {value: none, label: "No concern identified"}
+  - {value: warning, label: "Potential warning sign"}
+  - {value: significant, label: "Significant concern"}
+  - {value: insufficient, label: "Insufficient information"}
+
+# Method descriptions for the verdict board (FR-6.5)
+methods:
+  ddm:
+    suitable: "Values the dividends shareholders actually receive; transparent and well suited to stable payers."
+    characteristics: "Stable or growing dividends linked to earnings; mature business; minority perspective."
+    inputs: "Current dividend per share, growth rate(s), required return on equity."
+    assumptions: "Dividends reflect the capacity to pay; growth is sustainable; r > g in the terminal stage."
+    weaknesses: "Very sensitive to r - g; ignores cash retained beyond dividends."
+    inappropriate: "No or irregular dividends; controlling interest (owner sets dividend policy, R17 p7); survival in doubt."
+  fcfe:
+    suitable: "Captures all cash available to shareholders, not only what is paid out (R17 p5-p6)."
+    characteristics: "Positive, forecastable free cash flow; stable capital structure; dividends that differ from capacity."
+    inputs: "Net income, non-cash charges, fixed and working-capital investment, net borrowing; growth; required return on equity; shares."
+    assumptions: "Capital structure stable; FCFE forecasts realistic."
+    weaknesses: "Volatile when leverage is high or changing; negative FCFE is hard to use."
+    inappropriate: "Persistently negative FCFE; major leverage changes; financial institutions."
+  fcff:
+    suitable: "Values the whole firm before financing, then subtracts debt; robust to leverage changes; the natural control model (R17 p7)."
+    characteristics: "Control or enterprise perspective; high or changing leverage; growth firms with later positive cash flows."
+    inputs: "EBIT, tax rate, depreciation, fixed and working-capital investment (or explicit FCFF forecasts); WACC; terminal growth; debt; shares."
+    assumptions: "WACC is constant; terminal growth below WACC; forecasts realistic."
+    weaknesses: "Terminal value often dominates; sensitive to WACC and growth."
+    inappropriate: "No visibility on operating cash flows; financial institutions."
+  ri:
+    suitable: "Anchored on book value, so less dependent on distant terminal values; works without dividends or positive cash flow."
+    characteristics: "Reliable accounting and book values; financial institutions; no dividends or negative FCF."
+    inputs: "Book value per share, expected ROE, required return on equity, growth."
+    assumptions: "Clean accounting (clean-surplus relation); ROE forecasts realistic."
+    weaknesses: "Depends on accounting quality; book value misses unrecorded intangibles."
+    inappropriate: "Significant accounting-quality concerns; unreliable book values."
+  multiples:
+    suitable: "Quick, market-based, widely used for stock selection and transactions (R17 p3, p6)."
+    characteristics: "Good comparable firms; positive, meaningful base metric."
+    inputs: "Peer multiples, the company's base metric (EPS, book, sales, EBITDA); net debt and shares for EV multiples."
+    assumptions: "Peers are truly comparable and fairly priced on average."
+    weaknesses: "Gives relative, not intrinsic, value: if peers are overvalued so is the estimate (R17 p6)."
+    inappropriate: "No true peers; negative earnings for P/E; diversified conglomerates (no single peer group)."
+  asset_based:
+    suitable: "Sums the market values of assets owned or controlled, less liabilities (R17 p6)."
+    characteristics: "Natural resources; financial or holding companies; asset-heavy firms; distress."
+    inputs: "Market (or appraised) value of each major asset; total liabilities; shares."
+    assumptions: "Asset market values are observable or reliably estimated."
+    weaknesses: "Misses value created by operations and intangibles."
+    inappropriate: "Significant intangible assets; asset-light businesses."
+  sotp:
+    suitable: "Values each division with the method and risk appropriate to it (R17 p6)."
+    characteristics: "Several divisions with different business models and risk characteristics; break-up or divestiture questions."
+    inputs: "Segment metric and multiple (or a direct value) per division; corporate costs; net debt; shares."
+    assumptions: "Segment data is reliable; each division can be valued on its own."
+    weaknesses: "Segment disclosures can be thin; allocating corporate costs is subjective."
+    inappropriate: "Single-segment companies; no segment data."
+  liquidation:
+    suitable: "The relevant value when the company cannot be assumed to survive (R17 p2)."
+    characteristics: "Going-concern doubt; persistent losses; liquidation premise chosen."
+    inputs: "Book value and recovery rate for each asset (forced and orderly), liabilities, liquidation costs, shares."
+    assumptions: "Recovery rates are realistic; liabilities are complete."
+    weaknesses: "Recovery rates are judgemental; ignores any going-concern value."
+    inappropriate: "Healthy going concern (use only as a floor)."
+
+verdict_help:
+  primary: "Best fit on the reading's three criteria. Use as the main method."
+  supporting: "Fits, but less well: use as a cross-check."
+  caution: "At least one criterion argues against it. Use only with a documented reason."
+  not_appropriate: "A rule rules it out. You can override with a written rationale."
+  need_info: "A fact this method depends on is unknown. Answer it to get a verdict."
+
+illustrative_defaults:
+  note: "Teaching defaults only (supplementary). Every value is badged 'Illustrative assumption' wherever it appears."
+  equity_risk_premium: 0.05
+  long_run_growth_cap: 0.04
+  terminal_value_share_warning: 0.85

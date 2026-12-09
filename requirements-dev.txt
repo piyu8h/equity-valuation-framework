@@ -1,0 +1,2 @@
+# Only needed to run the automated tests (run_tests.bat). Not needed to use the app.
+pytest==9.2.0

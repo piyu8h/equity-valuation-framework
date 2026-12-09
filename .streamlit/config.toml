@@ -1,0 +1,13 @@
+# Streamlit settings for this app (used locally and on Streamlit Community Cloud).
+
+[browser]
+# Do not send usage statistics to Streamlit.
+gatherUsageStats = false
+
+[server]
+# Largest file you can upload (MB): Excel input templates and saved cases are far smaller.
+maxUploadSize = 20
+
+[client]
+# Hide developer-only menu items (such as "Deploy") from the toolbar.
+toolbarMode = "minimal"

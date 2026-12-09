@@ -1,0 +1,15 @@
+# Not part of the app: never upload these to GitHub
+__pycache__/
+*.pyc
+.pytest_cache/
+venv/
+.venv/
+.claude/
+# Saved cases and exports may contain your own analysis
+EVF_case_*.json
+*_valuation_report.pdf
+*_valuation_workbook.xlsx
+*_valuation_report.md
+# Secrets (only relevant if an API key is ever added)
+.streamlit/secrets.toml
+.env

@@ -1,0 +1,123 @@
+# Equity Valuation Intelligence Framework
+
+A guided, beginner-friendly app for CFA Level II **Reading 17, "Equity Valuation: Applications and Processes"** (LOS 17.a-h).
+It walks you through the five-step valuation process one question at a time and recommends valuation methods with
+transparent, rule-by-rule reasoning. It then runs the methods you choose, helps you interpret the results and writes a
+14-section research report (PDF, Excel or Markdown).
+
+> Educational tool. Not investment advice. Practice cases use invented companies and numbers.
+
+---
+
+## 1. Start the app on Windows (no coding needed)
+
+| Step | What to do | How often |
+|---|---|---|
+| 1 | Double-click **`setup_windows.bat`**. If Python is missing, it offers to install Python 3.12 for you. It then installs the app's libraries (a few minutes, needs internet). | Once |
+| 2 | Double-click **`run_app.bat`**. A black window opens, and a few seconds later your browser opens at `http://localhost:8501`. | Every time |
+| 3 | When you have finished, close the black window. That stops the app. | Every time |
+
+The setup puts a private copy of the libraries in `%LOCALAPPDATA%\EquityValuationFramework\venv`. It does not change
+other programs. To remove everything, delete that folder and this project folder.
+
+**On a Mac or Linux:** install Python 3.12, then in a terminal opened in this folder run
+`python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt` and `.venv/bin/streamlit run app.py`.
+
+---
+
+## 2. Using the app
+
+| Module | Reading 17 process step | What happens |
+|---|---|---|
+| 1. Valuation objective | 1. Understand the business | Purpose, ownership interest, audience, market price |
+| 2. Understand the business | 1 | Business model, life cycle, dividends, cash flow, leverage, distress screen |
+| 3. Valuation assumptions | 1 | Going concern vs liquidation, definition of value, perspective (minority or controlling) |
+| 4. Industry & competition | 1 | Porter's five forces with evidence, strategy and execution |
+| 5. Financial statement quality | 1 | Checklist: No concern / Potential warning / Significant / Insufficient information. Never infers misconduct. |
+| 6. Methodology selection | 3. Select the model | Every method is scored on **C**ompany fit, **D**ata, **P**urpose. Every point comes from a visible rule. Overrides need a written reason. |
+| 7. Valuation execution | 2 + 4. Forecast and value | Calculators for DDM, FCFE, FCFF, residual income, multiples, asset-based, sum-of-the-parts and liquidation. Every input is tagged with its source. |
+| 8. Interpretation | 5. Apply the conclusions | Football-field chart, sensitivity grid and tornado, mispricing, reading the market. Values are never averaged automatically. |
+| 9. Research report | 5 | 14 sections, each item labelled Fact, Estimate, Assumption or Analyst judgement. Download as PDF, Excel or Markdown. |
+
+**Tips**
+- **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
+- **Practice cases** (sidebar): five fictional cases that open at Module 6, so you can see the whole flow in two minutes.
+- **Source tags:** User-provided, External source, Calculated, Illustrative assumption. The report stays marked **DRAFT** while
+  any illustrative input, unresolved critical assumption or missing conclusion remains.
+
+## 3. Your data and privacy
+
+- **Nothing is stored.** The case lives only in your browser session. Refreshing or closing the tab erases it, and so does
+  **New analysis** (which asks for confirmation first and offers to save).
+- **Save case to file** (sidebar) downloads a `.json` file to your computer. **Load a saved case** reads it back into a
+  fresh, empty case.
+- Reports and workbooks are built in memory and downloaded straight to you. The app writes no files of its own.
+- No AI service is called. The app works fully offline once set up. An optional Claude API add-on was deferred
+  (decision D4), and no API key is needed or stored anywhere.
+
+## 4. Checking that it works
+
+Double-click **`run_tests.bat`**. It runs:
+1. **47 unit tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`, reset and
+   isolation, save/load, exports, and every screen for every practice case.
+2. **The five Stage 5 scenarios**, run through the app one after another with **New analysis + confirmation** between
+   each (130 checks). The results are rewritten to `docs/05_scenario_test_results.md`.
+
+It ends with **ALL TESTS PASSED** or **SOME TESTS FAILED**.
+
+## 5. Changing the content without programming
+
+All wording, questions and rules live in plain-text YAML files in `config/reading17/`:
+
+| File | What it contains |
+|---|---|
+| `interview.yaml` | Every question, its options, the "Why we ask" and "How it affects the valuation" text, and the "I don't know" help |
+| `rules.yaml` | The method engine: each rule's condition, effect (-2 to +3 or BLOCK), reason and source, plus the thresholds |
+| `content.yaml` | Concept explanations, checklist items, method descriptions, the welcome panel |
+| `examples.yaml` | The five practice cases |
+
+Open them in Notepad. **Indentation matters**, so copy the layout of a neighbouring entry. After any change, run
+`run_tests.bat`. If an edit breaks the format, the tests fail straight away and name the file and line.
+Restart the app (close the black window, run `run_app.bat` again) to see your change.
+
+## 6. Putting it online
+
+See **`docs/07_deployment.md`** for step-by-step instructions to publish the app free on Streamlit Community Cloud
+(no command line needed: you upload the files on the GitHub website).
+
+## 7. Documents
+
+| Document | Contents |
+|---|---|
+| `docs/01_requirements_specification.md` | Stage 1: requirements, traceability to LOS 17.a-h, decisions D1-D10 |
+| `docs/02_interview_flow_and_decision_engine.md` | Stage 2: question flow, every engine rule, hand-worked traces of the five scenarios |
+| `docs/03_architecture.md` | How the code is organised and why |
+| `docs/05_test_report.md` | Stage 5: test approach, results and findings |
+| `docs/05_scenario_test_results.md` | Stage 5: generated check-by-check results |
+| `docs/07_deployment.md` | Stage 7: online deployment |
+| `docs/08_use_case_audit.md` | Audit of ten further use cases: findings and status (re-run with `run_use_case_audit.bat`) |
+| `docs/08_use_case_audit_results.md` | Audit: generated check-by-check results |
+
+## 8. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `run_app.bat` says the app is not set up | Run `setup_windows.bat` first. |
+| Setup stops at "Installing libraries" | Check your internet connection; company networks sometimes block `pypi.org`. Run setup again. |
+| "Port 8501 is already in use" | The app is already running in another black window. Use that browser tab, or close the other window. |
+| The browser did not open | Open `http://localhost:8501` yourself. |
+| A YAML change broke the app | Run `run_tests.bat`: the error names the file and line. Undo the last change there. |
+
+## 9. Project layout (for the curious)
+
+```
+app.py                  entry point (Streamlit)
+config/reading17/       all questions, rules and teaching content (YAML)
+evf/engine/             method-selection engine (pure rules, no UI)
+evf/calcs/              valuation calculators, sensitivity, CAPM/WACC helpers
+evf/interview/          question flow, derived facts, consistency checks
+evf/report/             report builder, PDF and Excel export
+evf/session/            the single case object, reset, save/load
+evf/ui/                 the screens
+tests/                  automated tests;  tools/run_scenarios.py  Stage 5 runner
+```

@@ -1,0 +1,564 @@
+# Ten audit use cases (2026-12-09). All companies and numbers are FICTIONAL.
+#
+# These differ from the five practice cases: each one targets a situation, rule or option the practice cases do not
+# exercise. The "expect" block was written from Reading 17 / CFA reasoning BEFORE running the app, so a mismatch is a
+# finding about the app (or a documented disagreement), never something to quietly edit away.
+#
+# Expectation keys (all optional):
+#   primary_any_of:   at least one primary method, and every primary method, is in this list
+#   not_primary:      none of these may be primary
+#   verdict_in:       {method: [allowed verdicts]}
+#   collect_info:     true/false - "collect more information" mode
+#   no_primary_reason: no primary method, for this reason (quality / weak_data / no_fit)
+#   banner_contains:  texts the Module 6 banner must show
+#   rules_fired:      {method: [rule ids that must fire]}
+#   advisories / advisories_absent / consistency / consistency_absent: ids that must (not) appear
+#   unresolved_includes: facts that must be listed as unresolved
+#   values:           {method: expected value per share, computed independently by hand}   (tolerance 0.005)
+#   adjusted:         {method: expected value after control premium / DLOM}
+#   value_error:      [methods that must REFUSE to calculate (no number)]
+#   no_values:        true -> no method may produce a number
+# Every case is also checked for: 14 report sections, DRAFT banner, content labels, valid PDF/Excel,
+# no wording that infers misconduct, and a clean reset afterwards (all ten run in ONE app session).
+
+uc01:
+  title: "UC01 Regional bank - equity research, minority"
+  situation: "A listed regional bank with stable dividends and reliable book values. Free cash flow is hard to define for a bank (deposits and loans are operating items)."
+  tests: "Financial-institution rules (R-C2, E-C6, F-C6); whether FCF models are kept away from a bank."
+  facts:
+    company_name: "Lakeshore Community Bank (audit case)"
+    ticker: "LKSB"
+    industry: "Banking"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: equity_research
+    interest: minority
+    audience: self
+    horizon: 3to5
+    listed: "yes"
+    market_price: 40.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: mixed
+    leverage: high
+    leverage_change: "no"
+    intangibles: minor
+    asset_type: financial_institution
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    data_history: "3+"
+    data_forecast: medium
+    data_dividends: "yes"
+    data_comps: good
+    data_asset_values: partial
+    data_book_reliable: "yes"
+  inputs:
+    ddm: {mode: gordon, params: {d0: 1.80, g: 4, r: 9}}
+    ri: {mode: single, params: {b0: 30, roe: 12, r: 9, g: 4}}
+    multiples: {mode: "P/B", params: {metric: 30}, rows: [{Company: "Peer A", Multiple: 1.1}, {Company: "Peer B", Multiple: 1.2}, {Company: "Peer C", Multiple: 1.3}, {Company: "Peer D", Multiple: 1.5}]}
+  expect:
+    primary_any_of: [ddm, ri]
+    not_primary: [fcff, fcfe]
+    verdict_in: {ri: [primary, supporting], multiples: [primary, supporting], fcff: [caution, not_appropriate], liquidation: [not_appropriate], sotp: [not_appropriate]}
+    rules_fired: {ri: [R-C2], fcff: [F-C6], fcfe: [E-C6]}
+    advisories: [AV5]
+    values: {ddm: 37.44, ri: 48.00, multiples: 37.50}
+  hand_calc:
+    ddm: "1.80 x 1.04 / (0.09 - 0.04) = 37.44"
+    ri: "30 + (0.12 - 0.09) x 30 / (0.09 - 0.04) = 30 + 18 = 48.00"
+    multiples: "median(1.1, 1.2, 1.3, 1.5) = 1.25;  1.25 x 30 = 37.50"
+  rationale: "CFA: RI suits financial institutions (meaningful book values); DDM suits a stable dividend payer from a minority perspective. FCFF is ill-suited to a bank because debt is an operating input, so it should be at most 'use with caution' (R17 p7 criteria: company characteristics)."
+
+uc02:
+  title: "UC02 Private family company - fair market value for estate/tax"
+  situation: "Unlisted company, minority block of shares gifted to family members; irregular dividends; weak comparables."
+  tests: "Private-company purpose, derived 'not listed', fair market value definition, DLOM advisory and DLOM adjustment arithmetic."
+  facts:
+    company_name: "Hollins & Daughters Joinery (audit case)"
+    industry: "Building products"
+    currency: "GBP"
+    valuation_date: "2026-12-01"
+    purpose: private_company
+    interest: minority
+    audience: regulator
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: irregular
+    fcf_sign: positive
+    leverage: low
+    leverage_change: "no"
+    intangibles: moderate
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: fmv
+    perspective: minority
+    data_history: "3+"
+    data_forecast: medium
+    data_dividends: "yes"
+    data_comps: weak
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    fcfe: {mode: direct, params: {fcfe0: 500, g1: 5, n: 3, g2: 2.5, r: 12, shares: 1000}}
+  # A whole number on purpose: before the F5 fix this crashed Module 7. It now loads and renders.
+  adjustments: {dlom: {pct: 25, rationale: "Minority block in an unlisted company (audit case)"}, apply_to: [fcfe]}
+  expect:
+    primary_any_of: [fcfe, fcff]
+    verdict_in: {ddm: [supporting, caution], multiples: [supporting, caution], liquidation: [not_appropriate]}
+    not_primary: [ddm, multiples]
+    advisories: [AV2]
+    advisories_absent: [AV5]
+    values: {fcfe: 5.7653}
+    adjusted: {fcfe: 4.3240}
+  hand_calc:
+    fcfe: "FCFE 525.00, 551.25, 578.81 discounted at 12% = 1,320.19; TV = 578.81 x 1.025 / 0.095 = 6,245.08, PV 4,445.13; equity 5,765.32 / 1,000 shares = 5.7653"
+    adjusted: "5.7653 x (1 - 0.25) = 4.3240"
+  rationale: "Irregular dividends do not reflect capacity to pay, so FCFE is the natural primary (R17 p5-p7). A private, minority, illiquid block calls for a discount for lack of marketability (CFA). There is no market price, so 'reading the market' (AV5) must not be suggested."
+
+uc03:
+  title: "UC03 Gold miner - natural-resource company"
+  situation: "Listed miner whose value sits in proven reserves with independent valuations; earnings are cyclical with the gold price."
+  tests: "Asset-based rule for natural resources (A-C1), cyclical-earnings advisory, low forecast confidence."
+  facts:
+    company_name: "Redcliff Gold Mining (audit case)"
+    ticker: "RCGM"
+    industry: "Gold mining"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: equity_research
+    interest: minority
+    audience: committee
+    horizon: 1to3
+    listed: "yes"
+    market_price: 24.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: partly
+    earnings_stability: cyclical
+    dividends: irregular
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: minor
+    asset_type: natural_resources
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    data_history: "3+"
+    data_forecast: low
+    data_dividends: "yes"
+    data_comps: good
+    data_asset_values: "yes"
+    data_book_reliable: "yes"
+  inputs:
+    asset_based: {mode: standard, params: {liabilities: 1500, shares: 100}, rows: [{Asset: "Proven reserves", "Book value": 2000, "Market value": 3500}, {Asset: "Plant and equipment", "Book value": 800, "Market value": 700}, {Asset: "Cash", "Book value": 200, "Market value": 200}]}
+    multiples: {mode: "P/E", params: {metric: 2.5}, rows: [{Company: "Peer A", Multiple: 8}, {Company: "Peer B", Multiple: 10}, {Company: "Peer C", Multiple: 12}]}
+  expect:
+    verdict_in: {asset_based: [primary, supporting], liquidation: [not_appropriate], sotp: [not_appropriate]}
+    rules_fired: {asset_based: [A-C1], multiples: [M-C2]}
+    advisories: [AV7]
+    values: {asset_based: 29.00, multiples: 25.00}
+  hand_calc:
+    asset_based: "(3,500 + 700 + 200) - 1,500 = 2,900; / 100 shares = 29.00"
+    multiples: "median(8, 10, 12) = 10;  10 x 2.5 = 25.00"
+  rationale: "R17 p6: asset-based models are commonly used for firms that own or control natural resources, so asset-based must be at least supporting. Cyclical earnings must be normalised before a P/E is applied (CFA)."
+
+uc04:
+  title: "UC04 Pre-revenue biotech - nothing fits yet"
+  situation: "Early-stage company with no revenue, negative cash flow, no dividends, unpredictable growth and weak peers."
+  tests: "Collect-more-information mode when no model is suitable; the app must not produce a number or force a primary."
+  facts:
+    company_name: "Veridian Therapeutics (audit case)"
+    ticker: "VRDT"
+    industry: "Biotechnology"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: buy_hold_sell
+    interest: minority
+    audience: self
+    horizon: gt5
+    listed: "yes"
+    market_price: 12.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: early
+    profitability: loss_making
+    earnings_growth_estimable: "no"
+    earnings_stability: volatile
+    dividends: none
+    fcf_sign: negative
+    leverage: low
+    leverage_change: "no"
+    intangibles: significant
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    data_history: "1-2"
+    data_forecast: low
+    data_comps: weak
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs: {}
+  expect:
+    collect_info: true
+    verdict_in: {ddm: [not_appropriate], liquidation: [not_appropriate], asset_based: [caution, not_appropriate]}
+    not_primary: [ddm, fcfe, fcff, ri, multiples, asset_based, sotp, liquidation]
+    advisories: [AV8]
+    no_values: true
+  hand_calc: {}
+  rationale: "R17 p7: the model must fit the company and the data. With no dividends, negative cash flow, inestimable growth and weak data, no model fits; the honest answer is 'collect more information', not a forced recommendation or an invented number."
+
+uc05:
+  title: "UC05 Cyclical industrial - impossible DDM inputs"
+  situation: "Mature, dividend-paying machinery maker. The analyst enters a growth rate above the required return in the DDM."
+  tests: "Input validation: r <= g must be refused with an explanation; the supporting FCFE still values correctly."
+  facts:
+    company_name: "Kessler Machine Tools (audit case)"
+    ticker: "KSMT"
+    industry: "Industrial machinery"
+    currency: "EUR"
+    valuation_date: "2026-12-01"
+    purpose: equity_research
+    interest: minority
+    audience: committee
+    horizon: 3to5
+    listed: "yes"
+    market_price: 50.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: cyclical
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: minor
+    asset_type: asset_heavy
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    data_history: "3+"
+    data_forecast: medium
+    data_dividends: "yes"
+    data_comps: good
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    ddm: {mode: gordon, params: {d0: 2.0, g: 6, r: 5}}
+    fcfe: {mode: direct, params: {fcfe0: 300, g1: 4, n: 5, g2: 3, r: 9, shares: 100}}
+  expect:
+    primary_any_of: [ddm, fcfe, fcff]
+    not_primary: [multiples]
+    advisories: [AV7]
+    value_error: [ddm]
+    values: {fcfe: 53.7809}
+  hand_calc:
+    ddm: "r = 5% <= g = 6%: Gordon model undefined (negative denominator) - must be refused"
+    fcfe: "FCFE 312.00, 324.48, 337.46, 350.96, 365.00 at 9% = 1,305.78; TV = 365.00 x 1.03 / 0.06 = 6,265.76, PV 4,072.32; equity 5,378.09 / 100 = 53.7809"
+  rationale: "The Gordon model requires r > g (CFA). Any number produced with r <= g would be fabricated. Cyclical earnings trigger the normalisation advisory."
+
+uc06:
+  title: "UC06 Fairness opinion on a cash offer"
+  situation: "The board must give a fairness opinion to minority shareholders on a cash offer for 100% of the shares."
+  tests: "Fairness-opinion purpose (F-P2, AV4), control perspective blocking the DDM, EV/EBITDA arithmetic with net debt."
+  facts:
+    company_name: "Northgate Packaging (audit case)"
+    ticker: "NGPK"
+    industry: "Packaging"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: fairness_opinion
+    fairness_minority: "yes"
+    interest: full_equity
+    audience: board
+    listed: "yes"
+    market_price: 33.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: moderate
+    asset_type: asset_heavy
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: fmv
+    perspective: controlling
+    data_history: "3+"
+    data_forecast: high
+    data_dividends: "yes"
+    data_comps: good
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    fcff: {mode: direct, params: {fcff0: 400, g1: 5, n: 5, g2: 3, wacc: 8.5, debt: 1500, cash: 100, shares: 150}}
+    multiples: {mode: "EV/EBITDA", params: {metric: 700, net_debt: 1400, shares: 150}, rows: [{Company: "Peer A", Multiple: 7}, {Company: "Peer B", Multiple: 8}, {Company: "Peer C", Multiple: 9}, {Company: "Peer D", Multiple: 10}]}
+  expect:
+    primary_any_of: [fcff]
+    verdict_in: {ddm: [not_appropriate], multiples: [supporting]}
+    rules_fired: {fcff: [F-P1, F-P2], ddm: [D-P2]}
+    advisories: [AV1, AV4]
+    values: {fcff: 45.1517, multiples: 30.3333}
+  hand_calc:
+    fcff: "FCFF 420.00, 441.00, 463.05, 486.20, 510.51 at 8.5% = 1,814.58; TV = 510.51 x 1.03 / 0.055 = 9,560.51, PV 6,358.17; firm value 8,172.75; equity = 8,172.75 - 1,500 + 100 = 6,772.75; / 150 = 45.1517"
+    multiples: "median(7, 8, 9, 10) = 8.5; EV = 8.5 x 700 = 5,950; equity = 5,950 - 1,400 = 4,550; / 150 = 30.3333"
+  rationale: "A buyer of 100% sets dividend policy, so a cash-flow model fits better than a DDM (R17 p7). Fairness opinions use at least two methods (R17 p3)."
+
+uc07:
+  title: "UC07 Leveraged buyout by a private-equity fund"
+  situation: "A financial sponsor buys control and will add debt. No operating synergies; investment value is chosen."
+  tests: "Financial buyer: CC6 (investment value without synergies), CC3 must stay silent; changing leverage; control premium arithmetic; precedent-transaction advisory."
+  facts:
+    company_name: "Brookfield Uniform Services (audit case)"
+    ticker: "BKUS"
+    industry: "Business services"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: ma
+    buyer_type: financial
+    interest: controlling
+    audience: client
+    listed: "yes"
+    market_price: 22.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "yes"
+    intangibles: moderate
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: investment
+    synergies: none
+    perspective: controlling
+    data_history: "3+"
+    data_forecast: high
+    data_dividends: "yes"
+    data_comps: good
+    data_transactions: "yes"
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    fcff: {mode: components, params: {ebit: 1000, tax_rate: 25, dep: 200, fcinv: 300, wcinv: 50, g1: 3, n: 5, g2: 2, wacc: 9, debt: 4000, cash: 0, shares: 200}}
+    multiples: {mode: "EV/EBITDA", params: {metric: 1200, net_debt: 3000, shares: 200}, rows: [{Company: "Peer A", Multiple: 6}, {Company: "Peer B", Multiple: 7}, {Company: "Peer C", Multiple: 8}]}
+  adjustments: {control_premium: {pct: 20.0, rationale: "Trading multiples reflect minority stakes (audit case)"}, apply_to: [multiples]}
+  expect:
+    primary_any_of: [fcff]
+    not_primary: [fcfe, ddm]
+    verdict_in: {ddm: [not_appropriate]}
+    consistency: [CC6]
+    consistency_absent: [CC3, CC1]
+    advisories: [AV1, AV10]
+    advisories_absent: [AV3]
+    values: {fcff: 25.6339, multiples: 27.00}
+    adjusted: {multiples: 32.40, fcff: 25.6339}
+  hand_calc:
+    fcff: "FCFF0 = 1,000 x 0.75 + 200 - 300 - 50 = 600; grown 3% for 5 years (618.00 ... 695.56) at WACC 9% = 2,539.48; TV = 695.56 x 1.02 / 0.07 = 10,135.37, PV 6,587.29; firm value 9,126.77; equity 5,126.77 / 200 = 25.6339"
+    multiples: "median(6, 7, 8) = 7; EV = 8,400; equity 5,400 / 200 = 27.00; with a 20% control premium 32.40 (premium applied to the trading-multiple value only, not to the control-basis FCFF)"
+  rationale: "A controlling buyer with changing leverage: FCFF over FCFE and DDM (R17 p7; CFA). Investment value with no buyer-specific synergies is close to intrinsic value (R17 p2), which CC6 should point out."
+
+uc08:
+  title: "UC08 Statement-quality red flags"
+  situation: "A profitable dividend payer whose filings show premature revenue recognition (significant) and off-balance-sheet financing (warning)."
+  tests: "Quality checklist feeding the engine (G3, R-D3), AV9 advisory, report wording that never infers misconduct."
+  facts:
+    company_name: "Pinnacle Home Appliances (audit case)"
+    ticker: "PNHA"
+    industry: "Household appliances"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: equity_research
+    interest: minority
+    audience: committee
+    horizon: 3to5
+    listed: "yes"
+    market_price: 28.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: stable
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: moderate
+    asset_type: asset_heavy
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: intrinsic
+    perspective: minority
+    chk_A1: significant
+    chk_A1_ev: "Receivables grew 45% while sales grew 8%; revenue-recognition policy changed in Q2 (audit case)."
+    chk_A5: warning
+    chk_A5_ev: "Commitments note describes an unconsolidated financing vehicle (audit case)."
+    chk_A2: none
+    chk_A3: none
+    chk_A4: none
+    chk_part_A: done
+    data_history: "3+"
+    data_forecast: medium
+    data_dividends: "yes"
+    data_comps: good
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    ddm: {mode: gordon, params: {d0: 1.5, g: 3, r: 9}}
+  expect:
+    # Changed after audit finding F3, option (a) chosen by the user on 2026-12-09: the engine stays conservative
+    # (no primary while a significant quality concern is open), but the banner must name that cause and the remedy.
+    # The original expectation was "primary_any_of: [ddm, fcfe, fcff]".
+    no_primary_reason: quality
+    banner_contains: ["Adjust the reported figures first", "Statement-quality concerns from Module 5"]
+    not_primary: [ri]
+    rules_fired: {ddm: [G3], ri: [R-D3]}
+    advisories: [AV9]
+    values: {ddm: 25.75}
+    report_contains: ["Accelerating or premature revenue recognition", "Off-balance-sheet financing"]
+  hand_calc:
+    ddm: "1.5 x 1.03 / (0.09 - 0.03) = 25.75"
+  rationale: "R17 p4-p5: quality issues must be reflected in the valuation - accounting-based models (RI) are hurt most. The app must describe warning signs without inferring misconduct (project rule)."
+
+uc09:
+  title: "UC09 Forced liquidation premise"
+  situation: "Lenders have called the loans and the company will be wound up quickly. The analyst chooses 'liquidation' (not orderly) as the premise of value."
+  tests: "Liquidation premise blocking going-concern models (G1); which liquidation figure is the headline."
+  facts:
+    company_name: "Corran Textiles (audit case)"
+    ticker: "CRTX"
+    industry: "Textiles"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: buy_hold_sell
+    interest: minority
+    audience: self
+    horizon: lt1
+    listed: "yes"
+    market_price: 4.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "1"
+    growth_stage: declining
+    profitability: loss_making
+    earnings_growth_estimable: "no"
+    earnings_stability: volatile
+    dividends: none
+    fcf_sign: negative
+    leverage: high
+    leverage_change: "yes"
+    intangibles: minor
+    asset_type: asset_heavy
+    distress_signals: [recurring_losses, refinancing, auditor_gc]
+    going_concern: liquidation
+    value_definition: intrinsic
+    perspective: minority
+    data_history: "3+"
+    data_forecast: low
+    data_comps: weak
+    data_asset_values: "yes"
+    data_book_reliable: "no"
+  inputs:
+    liquidation: {mode: standard, params: {liabilities: 400, liq_costs: 100, shares: 50}, rows: [{Asset: Inventory, "Book value": 500, "Forced recovery %": 30, "Orderly recovery %": 60}, {Asset: Equipment, "Book value": 1200, "Forced recovery %": 25, "Orderly recovery %": 45}, {Asset: Receivables, "Book value": 400, "Forced recovery %": 60, "Orderly recovery %": 85}]}
+    asset_based: {mode: standard, params: {liabilities: 400, shares: 50}, rows: [{Asset: Inventory, "Book value": 500, "Market value": 450}, {Asset: Equipment, "Book value": 1200, "Market value": 900}, {Asset: Receivables, "Book value": 400, "Market value": 380}]}
+  expect:
+    primary_any_of: [liquidation]
+    verdict_in: {ddm: [not_appropriate], fcfe: [not_appropriate], fcff: [not_appropriate], ri: [not_appropriate], multiples: [not_appropriate], asset_based: [primary, supporting]}
+    rules_fired: {fcff: [G1], multiples: [G1]}
+    advisories_absent: [AV12]
+    consistency_absent: [CC2]
+    values: {liquidation: 3.80, asset_based: 26.60}
+  hand_calc:
+    liquidation: "Forced proceeds 150 + 300 + 240 = 690; less costs 100 and liabilities 400 = 190; / 50 = 3.80 (orderly would be 1,180 - 500 = 680 -> 13.60)"
+    asset_based: "(450 + 900 + 380) - 400 = 1,330; / 50 = 26.60"
+  rationale: "R17 p2: liquidation value is what the assets fetch sold separately; ORDERLY liquidation value applies when they can be sold over time for better prices. The analyst chose a quick (forced) liquidation, so the headline value should be the forced figure, 3.80, with 13.60 shown as the orderly alternative."
+
+uc10:
+  title: "UC10 Two similar divisions, strategic minority stake, unclear perspective"
+  situation: "A strategic buyer takes a 20% stake in a company with two divisions that share one business model. The analyst ticks 'other' for perspective."
+  tests: "SOTP with non-diverse segments (S-C2 = -1), CC1 (M&A but minority), AV3 (synergies), handling of perspective 'other'."
+  facts:
+    company_name: "Alder Foods Group (audit case)"
+    ticker: "ALDF"
+    industry: "Packaged food"
+    currency: "USD"
+    valuation_date: "2026-12-01"
+    purpose: ma
+    buyer_type: strategic
+    interest: minority
+    audience: client
+    listed: "yes"
+    market_price: 50.0
+    market_price_source: "Illustrative (audit case)"
+    segments_count: "2"
+    segments_diverse: "no"
+    growth_stage: mature
+    profitability: profitable
+    earnings_growth_estimable: "yes"
+    earnings_stability: stable
+    dividends: growing
+    dividend_link: "yes"
+    fcf_sign: positive
+    leverage: moderate
+    leverage_change: "no"
+    intangibles: moderate
+    asset_type: asset_light
+    distress_signals: [none]
+    going_concern: going_concern
+    value_definition: investment
+    synergies: not_quantifiable
+    perspective: other
+    data_history: "3+"
+    data_forecast: medium
+    data_dividends: "yes"
+    data_comps: good
+    data_transactions: "no"
+    data_segments: "yes"
+    data_asset_values: "no"
+    data_book_reliable: "yes"
+  inputs:
+    multiples: {mode: "P/E", params: {metric: 4}, rows: [{Company: "Peer A", Multiple: 12}, {Company: "Peer B", Multiple: 14}, {Company: "Peer C", Multiple: 16}]}
+  expect:
+    not_primary: [sotp]
+    rules_fired: {sotp: [S-C2]}
+    consistency: [CC1]
+    advisories: [AV3]
+    unresolved_includes: [perspective]
+    values: {multiples: 56.00}
+  hand_calc:
+    multiples: "median(12, 14, 16) = 14;  14 x 4 = 56.00"
+  rationale: "R17 p6: SOTP is most useful when divisions have different business models and risk; similar divisions gain little. R17 p7 requires the purpose and perspective to be clear before choosing a model, so an 'other' perspective should be flagged for clarification rather than silently ignored."

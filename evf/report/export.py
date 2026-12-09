@@ -1,0 +1,175 @@
+﻿"""PDF and Excel export, built entirely in memory (no temporary files: FR-R.5)."""
+from __future__ import annotations
+
+import io
+
+import pandas as pd
+from fpdf import FPDF
+from fpdf.fonts import FontFace
+
+from evf.analysis import CaseAnalysis
+from evf.calcs import registry as R
+from evf.config_loader import ReadingPack
+from evf.engine.engine import VERDICT_LABELS
+from evf.interview.flow import FORCES, checklist_value
+from evf.report.builder import Report, _inputs
+from evf.session.state import CaseState
+
+_REPL = {"âˆ’": "-", "â€“": "-", "â€”": "-", "â€˜": "'", "â€™": "'", "â€œ": '"', "â€": '"',
+         "â†’": "->", "â‰¤": "<=", "â‰¥": ">=", "â‰ ": "!=", "Ã—": "x", "Î£": "Sum",
+         "â€¦": "...", "â€¢": "-", "Â ": " "}
+
+
+def _latin1(text) -> str:
+    s = "" if text is None else str(text)
+    for k, v in _REPL.items():
+        s = s.replace(k, v)
+    return s.encode("latin-1", "replace").decode("latin-1")
+
+
+LABEL_COLOURS = {"Fact": (33, 102, 172), "Estimate": (27, 120, 55), "Assumption": (178, 104, 0),
+                 "Analyst judgement": (118, 42, 131), "Note": (90, 90, 90), "Unresolved": (190, 30, 45)}
+
+
+def _mc(pdf: FPDF, h: float, text: str, **kw):
+    """Full-width paragraph that always starts at the left margin and moves to the next line."""
+    pdf.set_x(pdf.l_margin)
+    pdf.multi_cell(pdf.epw, h, text, new_x="LMARGIN", new_y="NEXT", **kw)
+
+
+class _PDF(FPDF):
+    title_text = ""
+
+    def header(self):
+        if self.page_no() > 1:
+            self.set_font("Helvetica", "I", 8)
+            self.set_text_color(110)
+            self.cell(0, 6, _latin1(self.title_text), align="R")
+            self.ln(8)
+
+    def footer(self):
+        self.set_y(-12)
+        self.set_font("Helvetica", "I", 8)
+        self.set_text_color(110)
+        self.cell(0, 6, f"Page {self.page_no()} - educational tool output, not investment advice", align="C")
+
+
+def to_pdf(rep: Report) -> bytes:
+    pdf = _PDF(format="A4")
+    pdf.title_text = rep.title
+    pdf.set_auto_page_break(True, margin=15)
+    pdf.add_page()
+    pdf.set_font("Helvetica", "B", 18)
+    _mc(pdf, 9, _latin1(rep.title))
+    pdf.set_font("Helvetica", "", 10)
+    pdf.set_text_color(90)
+    _mc(pdf, 6, _latin1(rep.subtitle))
+    pdf.ln(2)
+    if rep.draft:
+        pdf.set_fill_color(253, 236, 234)
+        pdf.set_text_color(160, 20, 20)
+        pdf.set_font("Helvetica", "B", 10)
+        _mc(pdf, 6, _latin1("DRAFT - " + "; ".join(rep.draft_reasons)), fill=True)
+        pdf.ln(2)
+    for s in rep.sections:
+        pdf.set_text_color(20)
+        pdf.set_font("Helvetica", "B", 13)
+        pdf.ln(2)
+        _mc(pdf, 7, _latin1(f"{s.number}. {s.title}"))
+        for b in s.blocks:
+            if b.label:
+                base = b.label.split(" (")[0].split(":")[0]
+                pdf.set_text_color(*LABEL_COLOURS.get(base, (90, 90, 90)))
+                pdf.set_font("Helvetica", "B", 7.5)
+                _mc(pdf, 4.5, _latin1(f"[{b.label.upper()}]"))
+            pdf.set_text_color(30)
+            pdf.set_font("Helvetica", "", 9.5)
+            if b.kind == "para":
+                _mc(pdf, 5, _latin1(b.content))
+                pdf.ln(1)
+            elif b.kind == "bullets":
+                for item in b.content:
+                    _mc(pdf, 5, _latin1(f"  - {item}"))
+                pdf.ln(1)
+            elif b.kind == "table":
+                cols = b.content["columns"]
+                pdf.set_font("Helvetica", "", 7.5 if len(cols) > 5 else 8.5)
+                with pdf.table(headings_style=FontFace(emphasis="BOLD", fill_color=(235, 238, 242)),
+                               line_height=4.5, text_align="LEFT") as t:
+                    t.row([_latin1(c) for c in cols])
+                    for row in b.content["rows"]:
+                        t.row([_latin1(c) for c in row])
+                pdf.ln(2)
+    return bytes(pdf.output())
+
+
+def to_excel(pack: ReadingPack, case: CaseState, an: CaseAnalysis, rep: Report) -> bytes:
+    buf = io.BytesIO()
+    f = case.facts
+    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
+        summary = [("Company", case.company_name), ("Case ID", case.case_id), ("Report status", "DRAFT" if rep.draft else "Final"),
+                   ("Draft reasons", "; ".join(rep.draft_reasons))]
+        summary += [(pack.fact_labels.get(k, k), pack.option_label(k, v) if not isinstance(v, (int, float)) else v)
+                    for k, v in f.items() if not k.startswith("chk_") and not k.endswith("_ev") and not isinstance(v, list)]
+        pd.DataFrame(summary, columns=["Item", "Value"]).to_excel(xw, sheet_name="Summary", index=False)
+
+        eng_rows = []
+        for m, r in an.engine.methods.items():
+            for fr in r.fired:
+                eng_rows.append([r.name, VERDICT_LABELS[r.verdict], fr.id, fr.dim, fr.effect, fr.reason, fr.source])
+            if not r.fired:
+                eng_rows.append([r.name, VERDICT_LABELS[r.verdict], "-", "-", "-", "No rule fired", "-"])
+        pd.DataFrame(eng_rows, columns=["Method", "Verdict", "Rule", "Dimension", "Effect", "Reason", "Source"]).to_excel(xw, sheet_name="Engine trace", index=False)
+
+        inp_rows, tbl_rows = [], []
+        for o in an.outcomes.values():
+            calc = R.CALCULATORS[o.method_id]
+            mode, raw, rows = _inputs(case, o.method_id)
+            for spec in calc.specs(mode):
+                e = raw.get(spec.key) or {}
+                inp_rows.append([calc.title, mode, spec.label, e.get("value"), "%" if spec.unit == "pct" else spec.unit,
+                                 e.get("provenance") if e.get("value") is not None else "Unresolved", e.get("note")])
+            for r in rows:
+                tbl_rows.append({"Method": calc.title, **{k: v for k, v in r.items()}})
+        pd.DataFrame(inp_rows, columns=["Method", "Mode", "Input", "Value", "Unit", "Provenance", "Note"]).to_excel(xw, sheet_name="Inputs", index=False)
+        if tbl_rows:
+            pd.DataFrame(tbl_rows).to_excel(xw, sheet_name="Input tables", index=False)
+        if case.historicals:
+            pd.DataFrame(case.historicals).to_excel(xw, sheet_name="Historical data", index=False)
+
+        res_rows = []
+        for o in an.outcomes.values():
+            for lbl, v, unit in (o.result.lines or []):
+                res_rows.append([o.title, lbl, v, "Calculated"])
+            if o.adjusted_value is not None:
+                res_rows.append([o.title, "Value after adjustments", o.adjusted_value, "Calculated"])
+            for e in o.result.errors:
+                res_rows.append([o.title, "Not calculated", e, "-"])
+            if o.result.missing:
+                res_rows.append([o.title, "Not calculated: missing inputs",
+                                 "; ".join(R.input_label(o.method_id, o.mode, k) for k in o.result.missing), "-"])
+        pd.DataFrame(res_rows, columns=["Method", "Line", "Value", "Provenance"]).to_excel(xw, sheet_name="Results", index=False)
+
+        start = 0
+        wrote = False
+        for o in an.outcomes.values():
+            if not o.sens:
+                continue
+            sx = o.sens
+            df = pd.DataFrame(sx["grid"], index=[round(y, 6) for y in sx["ys"]], columns=[round(x, 6) for x in sx["xs"]])
+            df.index.name = f"{o.title}: {sx['y_key']} (rows) x {sx['x_key']} (columns)"
+            df.to_excel(xw, sheet_name="Sensitivity", startrow=start)
+            start += len(df) + 3
+            wrote = True
+        if not wrote:
+            pd.DataFrame([["No sensitivity tables yet"]]).to_excel(xw, sheet_name="Sensitivity", index=False, header=False)
+
+        q_rows = [[it["part"], it["id"], it["title"], checklist_value(f, it["id"]), f.get(f"chk_{it['id']}_ev") or "", it["source"]]
+                  for it in pack.content["checklist"]]
+        pd.DataFrame(q_rows, columns=["Part", "ID", "Item", "Classification", "Evidence", "Source"]).to_excel(xw, sheet_name="Statement quality", index=False)
+        ind = [[label, f.get(fact), f.get(fact + "_ev")] for fact, label in FORCES]
+        ind.append(["Attractiveness", an.industry["result"], f"score {an.industry['score']}"])
+        pd.DataFrame(ind, columns=["Force", "Rating", "Evidence"]).to_excel(xw, sheet_name="Industry", index=False)
+        pd.DataFrame([[u["label"], u["status"], u["module"], u["critical"]] for u in an.unresolved],
+                     columns=["Item", "Status", "Module", "Critical"]).to_excel(xw, sheet_name="Unresolved", index=False)
+    return buf.getvalue()

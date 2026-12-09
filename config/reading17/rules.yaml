@@ -1,0 +1,189 @@
+# Methodology decision engine rules (design doc Part B).
+# Condition language ("when"):
+#   fact: value          -> fact equals value
+#   fact: [a, b]         -> fact is one of the values
+#   fact: {not: [a, b]}  -> fact is answered and is none of the values
+#   fact: {none_of: [a]} -> fact is none of the values (an unanswered fact also counts)
+#   any: [cond, cond]    -> at least one sub-condition holds
+# All keys in one "when" must hold (AND). Unanswered facts never match.
+# effect: integer points, or BLOCK.  dim: C (company), D (data), P (purpose).
+
+settings:
+  primary_min_total: 3        # B2 step 6
+  primary_min_data: 1         # B2 step 6
+  eligible_min_total: 1       # B2 step 4
+  collect_info_threshold: 3   # B6: number of unresolved critical facts that triggers "collect more information"
+  critical_facts: [purpose, perspective, going_concern, dividends, fcf_sign, earnings_growth_estimable, segments_count, profitability]
+  unresolved_values: [unknown, uncertain, undetermined]
+  # Answers that count as given (the method gates pass) but are too vague to rely on: they are listed under
+  # "Unresolved assumptions" until the user describes them or picks a specific option (audit finding F4).
+  needs_description:
+    perspective:
+      values: [other]
+      status: "Other: describe the perspective in the notes, or choose minority / controlling / enterprise"
+
+methods:
+  - id: ddm
+    name: "Dividend discount model (DDM)"
+    family: "Absolute - present value"
+    gates: [dividends, perspective, going_concern]
+  - id: fcfe
+    name: "Free cash flow to equity (FCFE)"
+    family: "Absolute - present value"
+    gates: [fcf_sign, perspective, going_concern]
+  - id: fcff
+    name: "Free cash flow to the firm (FCFF)"
+    family: "Absolute - present value"
+    gates: [fcf_sign, perspective, going_concern]
+  - id: ri
+    name: "Residual income (RI)"
+    family: "Absolute - present value"
+    gates: [data_book_reliable, going_concern]
+  - id: multiples
+    name: "Relative valuation (price multiples)"
+    family: "Relative"
+    gates: [data_comps]
+  - id: asset_based
+    name: "Asset-based valuation"
+    family: "Absolute - asset-based"
+    gates: [data_asset_values]
+  - id: sotp
+    name: "Sum-of-the-parts (SOTP)"
+    family: "Sum-of-the-parts"
+    gates:
+      - segments_count
+      - {fact: segments_diverse, when: {segments_count: ["2", "3+"]}}
+  - id: liquidation
+    name: "Liquidation value"
+    family: "Absolute - liquidation"
+    gates: [going_concern]
+
+rules:
+  # ---------- Global rules (B3) ----------
+  - {id: G1, methods: [ddm, fcfe, fcff, ri, multiples], dim: P, when: {going_concern: [liquidation, orderly_liquidation]}, effect: BLOCK, source: "R17 p2", reason: "These models assume the company continues operating; a liquidation assumption was chosen."}
+  - {id: G2, methods: [ddm, fcfe, fcff, ri, multiples], dim: P, when: {going_concern: uncertain}, effect: -1, source: "R17 p2", reason: "The going-concern assumption is unresolved; use only as an explicit survival scenario."}
+  - {id: G3, methods: [ddm, fcfe, fcff, multiples], dim: D, when: {quality_overall: significant}, effect: -1, source: "R17 p4", reason: "Significant statement-quality concerns: reported numbers need adjustment before they feed the model."}
+  - {id: G4, methods: [ddm, fcfe, fcff, ri], dim: C, when: {multi_diverse: "yes"}, effect: -1, source: "R17 p6 (reasoning: CFA)", reason: "One discount rate and growth rate must blend divisions with different business models and risk characteristics."}
+
+  # ---------- DDM ----------
+  - {id: D-C1, methods: [ddm], dim: C, when: {dividends: [stable, growing]}, effect: 2, source: "R17 p7", reason: "The company pays stable or growing dividends."}
+  - {id: D-C2, methods: [ddm], dim: C, when: {dividend_link: "yes"}, effect: 1, source: "CFA", reason: "Dividend policy is linked to earnings, so dividends reflect capacity to pay."}
+  - {id: D-C3, methods: [ddm], dim: C, when: {dividends: [irregular, recently_cut]}, effect: -1, source: "CFA", reason: "Irregular or recently cut dividends are hard to forecast."}
+  - {id: D-C4, methods: [ddm], dim: C, when: {dividends: none}, effect: BLOCK, source: "R17 p7; CFA", reason: "The company pays no dividends; forecasting when they might start would be speculative."}
+  - {id: D-C5, methods: [ddm], dim: C, when: {growth_stage: mature}, effect: 1, source: "CFA", reason: "Mature businesses tend to have predictable payout policies."}
+  - {id: D-C6, methods: [ddm], dim: C, when: {earnings_growth_estimable: "no"}, effect: -1, source: "R17 p7", reason: "Earnings growth cannot be estimated, so dividend growth cannot either."}
+  - {id: D-C7, methods: [ddm], dim: C, when: {going_concern_doubt: "yes"}, effect: BLOCK, source: "CFA", reason: "Future dividends cannot be forecast when the company's survival is in question."}
+  - {id: D-D1, methods: [ddm], dim: D, when: {data_dividends: "yes"}, effect: 1, source: "D", reason: "A dividend history is available."}
+  - {id: D-D2, methods: [ddm], dim: D, when: {data_forecast: high}, effect: 1, source: "D", reason: "High confidence in forecasts."}
+  - {id: D-D2, methods: [ddm], dim: D, when: {data_forecast: low}, effect: -1, source: "D", reason: "Low confidence in forecasts."}
+  - {id: D-P1, methods: [ddm], dim: P, when: {perspective: minority}, effect: 1, source: "CFA", reason: "A minority investor receives dividends and cannot change payout policy."}
+  - {id: D-P2, methods: [ddm], dim: P, when: {perspective: [controlling, enterprise]}, effect: BLOCK, source: "R17 p7", reason: "A controlling owner can set dividend policy, so a cash-flow model is more appropriate than a dividend model."}
+
+  # ---------- FCFE ----------
+  - {id: E-C1, methods: [fcfe], dim: C, when: {fcf_sign: positive}, effect: 2, source: "CFA", reason: "Free cash flow is positive and can anchor a forecast."}
+  - {id: E-C1, methods: [fcfe], dim: C, when: {fcf_sign: negative}, effect: -2, source: "CFA", reason: "FCFE is likely negative; FCFF is usually more practical in this case."}
+  - {id: E-C2, methods: [fcfe], dim: C, when: {any: [{dividends: [none, irregular]}, {dividend_link: "no"}]}, effect: 1, source: "R17 p5-p6", reason: "Dividends do not reflect what equity holders are entitled to; FCFE measures it more fully."}
+  - {id: E-C3, methods: [fcfe], dim: C, when: {leverage: high}, effect: -1, source: "CFA", reason: "High leverage makes FCFE volatile and sensitive to debt flows."}
+  - {id: E-C4, methods: [fcfe], dim: C, when: {leverage_change: "yes"}, effect: -1, source: "CFA", reason: "An expected change in leverage distorts FCFE forecasts."}
+  - {id: E-C5, methods: [fcfe], dim: C, when: {earnings_growth_estimable: "yes"}, effect: 1, source: "R17 p7", reason: "Earnings growth can be estimated."}
+  - {id: E-C5, methods: [fcfe], dim: C, when: {earnings_growth_estimable: "no"}, effect: -1, source: "R17 p7", reason: "Earnings growth cannot be estimated."}
+  - {id: E-C6, methods: [fcfe], dim: C, when: {asset_type: financial_institution}, effect: -1, source: "CFA", reason: "Free cash flow is hard to define for financial institutions."}
+  - {id: E-D1, methods: [fcfe], dim: D, when: {data_history: "3+"}, effect: 1, source: "D", reason: "Three or more years of financial history."}
+  - {id: E-D1, methods: [fcfe], dim: D, when: {data_history: none}, effect: -2, source: "D", reason: "No financial history to build cash flows from."}
+  - {id: E-D2, methods: [fcfe], dim: D, when: {data_forecast: high}, effect: 1, source: "D", reason: "High confidence in forecasts."}
+  - {id: E-D2, methods: [fcfe], dim: D, when: {data_forecast: low}, effect: -1, source: "D", reason: "Low confidence in forecasts."}
+  - {id: E-P1, methods: [fcfe], dim: P, when: {perspective: [minority, controlling]}, effect: 1, source: "R17 p7", reason: "A cash-flow model suits this equity perspective."}
+
+  # ---------- FCFF ----------
+  - {id: F-C1, methods: [fcff], dim: C, when: {fcf_sign: positive}, effect: 2, source: "CFA", reason: "Free cash flow is positive and can anchor a forecast."}
+  - {id: F-C1, methods: [fcff], dim: C, when: {fcf_sign: negative}, effect: -1, source: "CFA", reason: "Current free cash flow is negative."}
+  - {id: F-C2, methods: [fcff], dim: C, when: {growth_stage: high_growth, earnings_growth_estimable: ["yes", partly]}, effect: 2, source: "CFA", reason: "A multi-stage FCFF can value a growth firm whose cash flows turn positive later."}
+  # F-C3 excludes financial institutions: for a bank, high leverage is normal and debt is an operating input (audit finding F2).
+  - {id: F-C3, methods: [fcff], dim: C, when: {any: [{leverage: high}, {leverage_change: "yes"}], asset_type: {none_of: [financial_institution]}}, effect: 1, source: "CFA", reason: "FCFF is less sensitive to high or changing leverage."}
+  - {id: F-C4, methods: [fcff], dim: C, when: {dividends: none}, effect: 1, source: "CFA", reason: "No dividends to model; a cash-flow model is needed."}
+  - {id: F-C5, methods: [fcff], dim: C, when: {earnings_growth_estimable: "no"}, effect: -1, source: "R17 p7", reason: "Earnings growth cannot be estimated."}
+  - {id: F-C6, methods: [fcff], dim: C, when: {asset_type: financial_institution}, effect: -1, source: "CFA", reason: "Free cash flow is hard to define for financial institutions."}
+  - {id: F-D1, methods: [fcff], dim: D, when: {data_history: "3+"}, effect: 1, source: "D", reason: "Three or more years of financial history."}
+  - {id: F-D1, methods: [fcff], dim: D, when: {data_history: none}, effect: -2, source: "D", reason: "No financial history to build cash flows from."}
+  - {id: F-D2, methods: [fcff], dim: D, when: {data_forecast: high}, effect: 1, source: "D", reason: "High confidence in forecasts."}
+  - {id: F-D2, methods: [fcff], dim: D, when: {data_forecast: low}, effect: -1, source: "D", reason: "Low confidence in forecasts."}
+  - {id: F-P1, methods: [fcff], dim: P, when: {perspective: [controlling, enterprise]}, effect: 2, source: "R17 p7", reason: "Control or enterprise perspective: a cash-flow model of the whole firm is more appropriate."}
+  - {id: F-P2, methods: [fcff], dim: P, when: {purpose: [ma, fairness_opinion]}, effect: 1, source: "CFA", reason: "Transactions are usually priced on enterprise cash flows."}
+
+  # ---------- Residual income ----------
+  - {id: R-C1, methods: [ri], dim: C, when: {dividends: none}, effect: 1, source: "R17 p5-p6; CFA", reason: "No dividends: RI does not need them."}
+  - {id: R-C1b, methods: [ri], dim: C, when: {fcf_sign: negative}, effect: 1, source: "R17 p5-p6; CFA", reason: "Negative free cash flow: RI does not need positive cash flows."}
+  - {id: R-C2, methods: [ri], dim: C, when: {asset_type: financial_institution}, effect: 2, source: "CFA", reason: "Book values of financial institutions are meaningful anchors."}
+  - {id: R-C3, methods: [ri], dim: C, when: {earnings_growth_estimable: "yes"}, effect: 1, source: "R17 p7", reason: "Earnings growth can be estimated."}
+  - {id: R-C3, methods: [ri], dim: C, when: {earnings_growth_estimable: "no"}, effect: -1, source: "R17 p7", reason: "Earnings growth cannot be estimated."}
+  - {id: R-C4, methods: [ri], dim: C, when: {intangibles: significant}, effect: -1, source: "CFA", reason: "Significant unrecorded intangibles mean book value explains little of the value."}
+  - {id: R-C5, methods: [ri], dim: C, when: {profitability: loss_making}, effect: -1, source: "CFA", reason: "Residual income will be negative until ROE exceeds the cost of equity."}
+  - {id: R-D1, methods: [ri], dim: D, when: {data_book_reliable: "yes"}, effect: 1, source: "CFA", reason: "Book values are reliable."}
+  - {id: R-D1, methods: [ri], dim: D, when: {data_book_reliable: "no"}, effect: -2, source: "CFA", reason: "Book values are unreliable, and RI starts from book value."}
+  - {id: R-D2, methods: [ri], dim: D, when: {data_history: "3+"}, effect: 1, source: "D", reason: "Three or more years of financial history."}
+  - {id: R-D3, methods: [ri], dim: D, when: {quality_overall: significant}, effect: -2, source: "R17 p4; CFA", reason: "RI depends directly on accounting numbers, and significant quality concerns were found."}
+  - {id: R-D3, methods: [ri], dim: D, when: {quality_overall: some_warning}, effect: -1, source: "R17 p4; CFA", reason: "RI depends directly on accounting numbers, and warning signs were found."}
+
+  # ---------- Multiples ----------
+  - {id: M-C1, methods: [multiples], dim: C, when: {profitability: profitable}, effect: 1, source: "CFA", reason: "Positive earnings make earnings multiples meaningful."}
+  - {id: M-C2, methods: [multiples], dim: C, when: {earnings_stability: cyclical}, effect: -1, source: "CFA", reason: "Cyclical earnings must be normalised before applying a multiple."}
+  - {id: M-C3, methods: [multiples], dim: C, when: {multi_diverse: "yes"}, effect: -1, source: "R17 p6", reason: "Diverse segments mean there is no single peer group."}
+  - {id: M-D1, methods: [multiples], dim: D, when: {data_comps: good}, effect: 1, source: "R17 p6", reason: "Good comparable companies are available."}
+  - {id: M-D1, methods: [multiples], dim: D, when: {data_comps: weak}, effect: -1, source: "R17 p6", reason: "Comparable companies are weak matches."}
+  - {id: M-D1, methods: [multiples], dim: D, when: {data_comps: none}, effect: BLOCK, source: "R17 p6", reason: "Relative valuation needs comparable firms, and there are none."}
+  - {id: M-P1, methods: [multiples], dim: P, when: {purpose: [equity_research, buy_hold_sell, portfolio_mgmt, ma, fairness_opinion, private_company, market_expectations]}, effect: 1, source: "R17 p3", reason: "This purpose commonly compares price with comparable stocks or deals."}
+
+  # ---------- Asset-based ----------
+  - {id: A-C1, methods: [asset_based], dim: C, when: {asset_type: natural_resources}, effect: 2, source: "R17 p6", reason: "Asset-based models are commonly used for firms that own or control natural resources."}
+  - {id: A-C2, methods: [asset_based], dim: C, when: {asset_type: [financial_institution, real_estate_holding]}, effect: 1, source: "CFA", reason: "Balance-sheet assets are close to market values."}
+  - {id: A-C3, methods: [asset_based], dim: C, when: {asset_type: asset_heavy}, effect: 1, source: "CFA", reason: "Value is concentrated in identifiable tangible assets."}
+  - {id: A-C3, methods: [asset_based], dim: C, when: {asset_type: asset_light}, effect: -1, source: "CFA", reason: "Asset-light: value comes from operations, not assets."}
+  - {id: A-C4, methods: [asset_based], dim: C, when: {intangibles: significant}, effect: -2, source: "R17 p7; CFA", reason: "Significant intangible assets are hard to value separately."}
+  - {id: A-C5, methods: [asset_based], dim: C, when: {going_concern_doubt: "yes"}, effect: 1, source: "CFA", reason: "With survival in doubt, asset values anchor the downside."}
+  - {id: A-D1, methods: [asset_based], dim: D, when: {data_asset_values: "yes"}, effect: 2, source: "R17 p6", reason: "Market values of the assets are available."}
+  - {id: A-D1, methods: [asset_based], dim: D, when: {data_asset_values: "no"}, effect: -2, source: "R17 p6", reason: "No market values for the assets; only book values."}
+  - {id: A-P1, methods: [asset_based], dim: P, when: {going_concern: [liquidation, orderly_liquidation, uncertain]}, effect: 1, source: "R17 p2", reason: "The going-concern assumption is in question."}
+
+  # ---------- Sum-of-the-parts ----------
+  - {id: S-C1, methods: [sotp], dim: C, when: {segments_count: "1"}, effect: BLOCK, source: "R17 p6", reason: "Only one segment: there are no parts to sum."}
+  - {id: S-C2, methods: [sotp], dim: C, when: {segments_count: "3+", segments_diverse: "yes"}, effect: 3, source: "R17 p6", reason: "Several divisions with different business models and risk: SOTP is especially useful (conglomerate)."}
+  - {id: S-C2, methods: [sotp], dim: C, when: {segments_count: "2", segments_diverse: "yes"}, effect: 2, source: "R17 p6", reason: "Two divisions with different business models and risk."}
+  - {id: S-C2, methods: [sotp], dim: C, when: {segments_count: ["2", "3+"], segments_diverse: "no"}, effect: -1, source: "R17 p6", reason: "Segments share a business model and risk; little gained by valuing them separately."}
+  - {id: S-D1, methods: [sotp], dim: D, when: {data_segments: "yes"}, effect: 2, source: "D", reason: "Segment-level data is available."}
+  - {id: S-D1, methods: [sotp], dim: D, when: {data_segments: "no"}, effect: -2, source: "D", reason: "No segment-level data."}
+  - {id: S-P1, methods: [sotp], dim: P, when: {multi_diverse: "yes", purpose: [equity_research, buy_hold_sell, portfolio_mgmt]}, effect: 1, source: "R17 p6", reason: "Tests whether a conglomerate discount exists."}
+  - {id: S-P2, methods: [sotp], dim: P, when: {purpose: [ma, corporate_strategy]}, effect: 1, source: "R17 p3", reason: "Corporate actions (break-ups, divestitures, spin-offs) are valued part by part."}
+
+  # ---------- Liquidation ----------
+  - {id: L-C1, methods: [liquidation], dim: C, when: {going_concern_doubt: "yes"}, effect: 2, source: "R17 p2", reason: "Signals suggest the going-concern assumption may not hold."}
+  - {id: L-C2, methods: [liquidation], dim: C, when: {profitability: loss_making}, effect: 1, source: "CFA", reason: "Loss-making operations may be worth less than the assets."}
+  - {id: L-C3, methods: [liquidation], dim: C, when: {going_concern: going_concern, going_concern_doubt: "no"}, effect: BLOCK, source: "R17 p2", reason: "Healthy going concern: liquidation value is not the relevant value (override to compute it as a floor)."}
+  - {id: L-D1, methods: [liquidation], dim: D, when: {data_asset_values: "yes"}, effect: 1, source: "D", reason: "Asset market values are available."}
+  - {id: L-D1, methods: [liquidation], dim: D, when: {data_asset_values: "no"}, effect: -1, source: "D", reason: "No asset market values."}
+  - {id: L-D2, methods: [liquidation], dim: D, when: {data_history: ["1-2", "3+"]}, effect: 1, source: "R17 p2", reason: "Liabilities are known; liquidation value is net of liabilities."}
+  - {id: L-P1, methods: [liquidation], dim: P, when: {going_concern: [liquidation, orderly_liquidation]}, effect: 3, source: "R17 p2", reason: "Liquidation or orderly liquidation was chosen as the premise of value."}
+  - {id: L-P1, methods: [liquidation], dim: P, when: {going_concern: uncertain}, effect: 1, source: "R17 p2", reason: "Going concern is uncertain; liquidation value is the downside anchor."}
+
+advisories:
+  - {id: AV1, when: {perspective: [controlling, enterprise]}, source: "CFA", text: "Consider a control premium (Module 7 adjustments)."}
+  - {id: AV2, when: {any: [{purpose: private_company}, {listed: "no"}]}, source: "CFA", text: "Consider a discount for lack of marketability, and an illiquidity discount if trading is thin."}
+  - {id: AV3, when: {value_definition: investment, synergies: [quantifiable, not_quantifiable]}, source: "R17 p2", text: "Value the stand-alone business and the buyer-specific synergies separately, and label synergies clearly."}
+  - {id: AV4, when: {purpose: fairness_opinion}, source: "R17 p3", text: "Use at least two methods; the question is the fairness of the price received by minority shareholders."}
+  - {id: AV5, when: {listed: "yes"}, source: "R17 p3", text: "Run 'Reading the market' in Module 8: what growth does the current price imply?"}
+  - {id: AV6, when: {multi_diverse: "yes"}, source: "R17 p6", text: "If market value is below SOTP value, assess the three explanations of a conglomerate discount: internal capital inefficiency, endogenous factors, research measurement error."}
+  - {id: AV7, when: {earnings_stability: cyclical}, source: "CFA", text: "Normalise earnings across the cycle before applying P/E."}
+  - {id: AV8, when: {profitability: [loss_making, breakeven]}, source: "CFA", text: "Earnings are negative or tiny: use sales-based multiples (P/S, EV/Sales) rather than P/E."}
+  - {id: AV9, when: {any: [{quality_overall: significant}, {offbs_flag: "yes"}]}, source: "CFA", text: "Adjust reported figures before valuing (e.g., treat off-balance-sheet obligations as debt; remove non-recurring gains)."}
+  - {id: AV10, when: {purpose: ma, data_transactions: "yes"}, source: "S", text: "Add precedent-transaction multiples as a cross-check (supplementary)."}
+  - {id: AV11, when: {}, method: multiples, source: "R17 p6", text: "A relative value is not an intrinsic value: a stock that is cheap relative to peers may still be overvalued if the peers are."}
+  - {id: AV12, when: {going_concern: uncertain}, source: "R17 p2", text: "Run liquidation value as the downside and a going-concern model as an explicit scenario."}
+  - {id: AV13, when: {}, source: "R17 p7", text: "Using several models and examining the differences shows how each model's assumptions and the analysis's perspective drive the estimates."}
+
+consistency_checks:
+  - {id: CC1, when: {purpose: ma, interest: minority}, text: "Purpose is M&A but the interest is a minority stake. Is this a minority investment in a target, or are you valuing control?"}
+  - {id: CC2, when: {going_concern: going_concern, going_concern_doubt: "yes"}, text: "You chose 'going concern', but the distress screen found warning signals. Please confirm this is deliberate."}
+  - {id: CC3, when: {value_definition: intrinsic, purpose: ma, buyer_type: strategic}, text: "For an acquisition by a strategic buyer, investment value may be more appropriate than intrinsic value (R17 p2)."}
+  - {id: CC4, when: {dividends: [stable, growing], fcf_sign: negative}, text: "Dividends are paid while free cash flow is negative. Are dividends being funded by borrowing, and are they sustainable?"}
+  - {id: CC6, when: {value_definition: investment, synergies: none}, text: "Investment value without buyer-specific synergies or requirements is close to intrinsic or fair market value."}
+  - {id: CC7a, when: {interest: minority, perspective: [controlling, enterprise]}, text: "Module 1 says a minority stake, but the perspective is control/enterprise. Please reconcile."}
+  - {id: CC7b, when: {interest: [controlling, full_equity], perspective: minority}, text: "Module 1 says a controlling stake, but the perspective is minority. Please reconcile."}

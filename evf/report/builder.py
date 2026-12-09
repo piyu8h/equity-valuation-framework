@@ -1,0 +1,303 @@
+"""Builds the equity research report model from a case (FR-9.1 to 9.6).
+
+Every block carries a label: Fact, Estimate, Assumption, Analyst judgement, or Note.
+The app never writes the thesis or the conclusion: those come from the analyst.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date
+
+from evf.analysis import CaseAnalysis, illustrative_inputs
+from evf.calcs import registry as R
+from evf.config_loader import ReadingPack
+from evf.engine.engine import VERDICT_LABELS
+from evf.interview.flow import FORCES, checklist_value
+from evf.session.state import CaseState
+
+FACT, ESTIMATE, ASSUMPTION, JUDGEMENT, NOTE = "Fact", "Estimate", "Assumption", "Analyst judgement", "Note"
+
+
+@dataclass
+class Block:
+    kind: str                 # para | bullets | table
+    label: str | None
+    content: object           # str | list[str] | {"columns": [...], "rows": [[...]]}
+
+
+@dataclass
+class Section:
+    number: int
+    title: str
+    blocks: list = field(default_factory=list)
+
+    def para(self, text, label=None):
+        if text:
+            self.blocks.append(Block("para", label, text))
+
+    def bullets(self, items, label=None):
+        items = [i for i in items if i]
+        if items:
+            self.blocks.append(Block("bullets", label, items))
+
+    def table(self, columns, rows, label=None):
+        if rows:
+            self.blocks.append(Block("table", label, {"columns": columns, "rows": rows}))
+
+
+@dataclass
+class Report:
+    title: str
+    subtitle: str
+    draft: bool
+    draft_reasons: list
+    sections: list
+
+
+def fmt(v, unit="money", currency=""):
+    if v is None:
+        return "-"
+    if unit == "pct":
+        return f"{v:.2%}"
+    if unit == "multiple":
+        return f"{v:,.2f}x"
+    if unit in ("number", "count"):
+        return f"{v:,.0f}"
+    return f"{currency + ' ' if currency else ''}{v:,.2f}"
+
+
+def _o(pack, case, fact):
+    return pack.option_label(fact, case.facts.get(fact))
+
+
+def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report:
+    f, interp, cur = case.facts, case.interpretation or {}, case.facts.get("currency") or ""
+    name = case.company_name or "(company name not entered)"
+    critical_open = [u for u in an.unresolved if u["critical"]]
+    draft_reasons = []
+    if critical_open:
+        draft_reasons.append("unresolved critical assumptions: " + ", ".join(u["label"] for u in critical_open))
+    if not an.valued():
+        draft_reasons.append("no valuation has been calculated yet")
+    if not interp.get("conclusion"):
+        draft_reasons.append("the analyst's conclusion has not been written")
+    illus = illustrative_inputs(case)
+    if illus:
+        draft_reasons.append("illustrative (teaching) inputs are still used in: "
+                             + ", ".join(R.CALCULATORS[m].title for m in illus))
+    sections: list[Section] = []
+    price = f.get("market_price")
+
+    # 1 Executive summary
+    s = Section(1, "Executive summary")
+    s.para(f"{name} ({f.get('ticker') or 'unlisted'}{', ' + f['exchange'] if f.get('exchange') else ''}) - "
+           f"{f.get('industry') or 'industry not entered'}. Purpose: {_o(pack, case, 'purpose')}. "
+           f"Valuation date: {f.get('valuation_date') or 'not entered'}.", FACT)
+    vals = [f"{o.title} ({o.role}): {fmt(o.adjusted_value, currency=cur)} per share" for o in an.valued()]
+    s.bullets(vals, ESTIMATE)
+    if price:
+        s.para(f"Market price: {fmt(price, currency=cur)} ({f.get('market_price_source') or 'source not stated'}, "
+               f"{f.get('market_price_date') or 'date not stated'}).", FACT)
+    if interp.get("point_estimate") is not None:
+        s.para(f"Concluded value: {fmt(interp['point_estimate'], currency=cur)} per share "
+               f"(approach: {interp.get('approach_label', 'not stated')}).", JUDGEMENT)
+        if price:
+            gap = interp["point_estimate"] / price - 1
+            s.para(f"Potential mispricing: {gap:+.1%} versus the market price. This is perceived mispricing, which "
+                   f"equals actual mispricing plus valuation error (R17 p1).", ESTIMATE)
+    s.para(interp.get("recommendation"), JUDGEMENT)
+    sections.append(s)
+
+    # 2 Purpose and scope
+    s = Section(2, "Purpose and scope of the valuation")
+    s.table(["Item", "Answer"], [
+        ["Purpose", _o(pack, case, "purpose")], ["Intended audience", _o(pack, case, "audience")],
+        ["Interest valued", _o(pack, case, "interest")], ["Investment horizon", _o(pack, case, "horizon")],
+        ["Valuation date", f.get("valuation_date") or "-"], ["Currency", cur or "-"],
+    ], FACT)
+    s.para("Framework: CFA Level II Reading 17, Equity Valuation: Applications and Processes "
+           f"({pack.interview['reading']['source_edition']}).", NOTE)
+    sections.append(s)
+
+    # 3 Company overview
+    s = Section(3, "Company overview")
+    s.bullets([f"Business model: {f.get('profile_model')}" if f.get('profile_model') else None,
+               f"Revenue sources: {f.get('profile_revenue')}" if f.get('profile_revenue') else None,
+               f"Cost structure: {f.get('profile_costs')}" if f.get('profile_costs') else None,
+               f"Growth drivers: {f.get('profile_growth')}" if f.get('profile_growth') else None,
+               f"Geography: {f.get('profile_geography')}" if f.get('profile_geography') else None], FACT + " (analyst-provided)")
+    chars = [["Segments", _o(pack, case, "segments_count")], ["Stage", _o(pack, case, "growth_stage")],
+             ["Profitability", _o(pack, case, "profitability")], ["Earnings growth estimable", _o(pack, case, "earnings_growth_estimable")],
+             ["Dividends", _o(pack, case, "dividends")], ["Free cash flow", _o(pack, case, "fcf_sign")],
+             ["Leverage", _o(pack, case, "leverage")], ["Intangible assets", _o(pack, case, "intangibles")],
+             ["Asset base", _o(pack, case, "asset_type")]]
+    s.table(["Characteristic", "Assessment"], chars, JUDGEMENT)
+    if isinstance(f.get("segments"), list) and f["segments"]:
+        s.table(["Segment", "Industry", "% of revenue", "% of profit"],
+                [[r.get("Segment"), r.get("Industry"), r.get("% of revenue"), r.get("% of profit")] for r in f["segments"]], FACT + " (analyst-provided)")
+    sections.append(s)
+
+    # 4 Industry analysis
+    s = Section(4, "Industry analysis (Porter's five forces, R17 p4)")
+    s.table(["Force", "Rating", "Evidence"],
+            [[label, pack.option_label(fact, f.get(fact)), f.get(fact + "_ev") or "-"] for fact, label in FORCES], JUDGEMENT)
+    s.para(f"Industry attractiveness: {an.industry['result']} (score {an.industry['score']:+d}; Low = +1, Medium = 0, High = -1 per force).", JUDGEMENT)
+    sections.append(s)
+
+    # 5 Competitive positioning
+    s = Section(5, "Competitive positioning")
+    s.para(f"Generic strategy: {_o(pack, case, 'strategy')}. Execution over time: {_o(pack, case, 'execution')}.", JUDGEMENT)
+    s.para(f.get("execution_ev"), FACT + " (analyst-provided evidence)")
+    s.para(f.get("profile_position"), JUDGEMENT)
+    sections.append(s)
+
+    # 6 Financial statement quality
+    s = Section(6, "Financial statement quality assessment")
+    c = an.quality["counts"]
+    s.para(f"Overall: {an.quality['overall'].replace('_', ' ')}. No concern: {c['none']}; potential warning signs: {c['warning']}; "
+           f"significant concerns: {c['significant']}; insufficient information: {c['insufficient']}. "
+           "A warning sign is not evidence of wrongdoing.", JUDGEMENT)
+    s.table(["Item", "Classification", "Evidence"],
+            [[it["title"], checklist_value(f, it["id"]).replace("none", "no concern"), f.get(f"chk_{it['id']}_ev") or "-"]
+             for it in an.quality["flagged_items"]], JUDGEMENT)
+    sections.append(s)
+
+    # 7 Valuation assumptions
+    s = Section(7, "Valuation assumptions")
+    s.table(["Assumption", "Choice"], [
+        ["Going concern", _o(pack, case, "going_concern")], ["Definition of value", _o(pack, case, "value_definition")],
+        ["Perspective", _o(pack, case, "perspective")], ["Synergies", _o(pack, case, "synergies")]], ASSUMPTION)
+    rows = []
+    for o in an.outcomes.values():
+        calc = R.CALCULATORS[o.method_id]
+        mode, raw, _ = _inputs(case, o.method_id)
+        for spec in calc.specs(mode):
+            e = raw.get(spec.key) or {}
+            if e.get("value") is not None:
+                unit = "%" if spec.unit == "pct" else ""
+                rows.append([calc.title, spec.label, f"{e['value']}{unit}", e.get("provenance", "User-provided"), e.get("note") or ""])
+    s.table(["Method", "Input", "Value", "Provenance", "Note"], rows, ASSUMPTION)
+    s.bullets([f"{u['label']}: {u['status']}" for u in an.unresolved], "Unresolved")
+    sections.append(s)
+
+    # 8 Methodologies
+    s = Section(8, "Selected valuation methodologies (R17 p7 criteria)")
+    s.table(["Method", "Engine verdict", "Company", "Data", "Purpose", "Total", "Selected"],
+            [[r.name, VERDICT_LABELS[r.verdict], r.dims["C"], r.dims["D"], r.dims["P"], r.total,
+              (case.selection.get(m, {}).get("role", "").title() if case.selection.get(m, {}).get("selected") else "-")]
+             for m, r in an.engine.methods.items()], ESTIMATE)
+    overrides = [f"{an.engine.methods[m].name}: {sel.get('override_reason')}" for m, sel in case.selection.items()
+                 if sel.get("selected") and sel.get("override_reason")]
+    s.bullets(overrides, "Override rationale (Analyst judgement)")
+    s.bullets([f"{a['text']} [{a['source']}]" for a in an.engine.advisories], NOTE)
+    sections.append(s)
+
+    # 9 Results
+    s = Section(9, "Valuation results")
+    res_rows = []
+    for o in an.outcomes.values():
+        r = o.result
+        rng = f"{fmt(o.vrange[0])} - {fmt(o.vrange[1])}" if o.vrange else "-"
+        res_rows.append([o.title, o.role.title(), fmt(r.value_per_share) if r.ok else "not calculated",
+                         fmt(o.adjusted_value) if r.ok else "-", rng])
+    s.table(["Method", "Role", "Value per share", "After adjustments", "Sensitivity range"], res_rows, ESTIMATE)
+    for o in an.outcomes.values():
+        if o.adjustment_steps:
+            s.bullets([f"{o.title}: " + " -> ".join(f"{lbl} = {fmt(v)}" for lbl, v in o.adjustment_steps)], ASSUMPTION)
+        if o.result.ok:
+            s.bullets([f"{o.title}: {w}" for w in o.result.warnings], NOTE)
+    s.para(interp.get("approach_rationale"), JUDGEMENT)
+    for d in interp.get("differences", []) or []:
+        s.para(f"{d.get('pair')}: {d.get('cause')} - {d.get('note') or ''}", JUDGEMENT)
+    sections.append(s)
+
+    # 10 Sensitivity
+    s = Section(10, "Sensitivity analysis")
+    for o in an.outcomes.values():
+        if o.sens:
+            sx = o.sens
+            head = [f"{sx['y_key']} \\ {sx['x_key']}"] + [_axis(v, sx["x_kind"]) for v in sx["xs"]]
+            body = [[_axis(y, sx["y_kind"])] + [fmt(v) for v in row] for y, row in zip(sx["ys"], sx["grid"])]
+            s.table(head, body, f"{ESTIMATE}: {o.title}")
+        if o.tornado:
+            s.bullets([f"{o.title}: '{t['input']}' +/-10% moves value between {fmt(t['low'])} and {fmt(t['high'])}" for t in o.tornado[:3]], ESTIMATE)
+    sections.append(s)
+
+    # 11 Thesis
+    s = Section(11, "Investment thesis")
+    s.para(interp.get("thesis") or "[To be written by the analyst.]", JUDGEMENT)
+    s.para(interp.get("catalysts"), JUDGEMENT)
+    sections.append(s)
+
+    # 12 Risks
+    s = Section(12, "Risks")
+    s.para(interp.get("risks") or "[To be written by the analyst.]", JUDGEMENT)
+    auto = []
+    if an.industry["result"] == "Unattractive":
+        auto.append("Industry structure is unattractive: margins may face long-term pressure.")
+    if an.quality["overall"] in ("significant", "some_warning"):
+        auto.append("Financial statement quality warning signs were identified (Section 6).")
+    auto += [f"Unresolved: {u['label']}" for u in critical_open]
+    s.bullets(auto, NOTE)
+    sections.append(s)
+
+    # 13 Conclusion
+    s = Section(13, "Conclusion")
+    s.para(interp.get("conclusion") or "[To be written by the analyst.]", JUDGEMENT)
+    sections.append(s)
+
+    # 14 References
+    s = Section(14, "References and data limitations")
+    refs = [f"CFA Level II, Reading 17: Equity Valuation: Applications and Processes - {pack.interview['reading']['source_edition']}.",
+            "Model formulas: CFA Level II equity valuation readings (supplementary to Reading 17)."]
+    if price:
+        refs.append(f"Market price: {f.get('market_price_source') or 'source not stated'} ({f.get('market_price_date') or 'date not stated'}).")
+    s.bullets(refs, FACT)
+    s.bullets(["Provenance tags: User-provided, External source, Calculated, Illustrative assumption, Unresolved.",
+               "Illustrative assumptions are teaching values, not market data.",
+               "This report was produced with an educational tool. It is not investment advice."], NOTE)
+    sections.append(s)
+
+    subtitle = f"Equity valuation report - prepared {date.today().isoformat()}"
+    return Report(f"{name}", subtitle, bool(draft_reasons), draft_reasons, sections)
+
+
+def _inputs(case, method_id):
+    entry = case.inputs.get(method_id) or {}
+    mode = entry.get("mode") or R.default_mode(method_id)
+    return mode, entry.get("params", {}).get(mode, {}), entry.get("rows", {}).get(mode, [])
+
+
+def _axis(v, kind):
+    if kind == "pct":
+        return f"{v:.2%}"
+    if kind == "scale":
+        return f"x{v:.1f}"
+    return f"{v:,.2f}"
+
+
+def to_markdown(rep: Report) -> str:
+    out = [f"# {rep.title}", f"*{rep.subtitle}*", ""]
+    if rep.draft:
+        out += [f"> **DRAFT: {'; '.join(rep.draft_reasons)}.**", ""]
+    for s in rep.sections:
+        out.append(f"## {s.number}. {s.title}")
+        for b in s.blocks:
+            tag = f"`{b.label}` " if b.label else ""
+            if b.kind == "para":
+                out.append(f"{tag}{b.content}\n")
+            elif b.kind == "bullets":
+                if tag:
+                    out.append(tag)
+                out += [f"- {i}" for i in b.content]
+                out.append("")
+            elif b.kind == "table":
+                if tag:
+                    out.append(tag)
+                cols = b.content["columns"]
+                out.append("| " + " | ".join(str(c) for c in cols) + " |")
+                out.append("|" + "---|" * len(cols))
+                for row in b.content["rows"]:
+                    out.append("| " + " | ".join(str(c).replace("|", "/").replace("\n", " ") for c in row) + " |")
+                out.append("")
+    return "\n".join(out)

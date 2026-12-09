@@ -1,0 +1,8 @@
+# Libraries the app needs (exact versions it was tested with). Used by setup_windows.bat and by Streamlit Community Cloud.
+streamlit==1.68.0
+pandas==3.1.2
+numpy==2.5.5
+altair==6.4.0
+PyYAML==6.0.4
+openpyxl==3.1.5
+fpdf2==2.9.0

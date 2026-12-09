@@ -1,0 +1,82 @@
+# Stage 3: Technical Architecture (short note)
+
+Version 1.0 · 7 December 2026 · Implements spec v0.2 and design doc v1.0 (E1–E5 approved)
+
+## 1. Layers
+
+```
+app.py                      Streamlit entry point. Draws the sidebar and routes to module pages.
+│
+├── evf/ui/                 USER INTERFACE: Streamlit widgets only, no finance logic
+│     sidebar.py            progress, New Analysis (with confirmation), Save/Load case, unresolved list
+│     widgets.py            the generic question renderer (one step = one screen)
+│     pages_interview.py    Modules 1–5
+│     page_methods.py       Module 6 (data inventory + verdict board + selection/overrides)
+│     page_valuation.py     Module 7 (calculators, data tables, adjustments)
+│     page_interpret.py     Module 8 (dashboard, differences, sensitivity, mispricing, reading the market)
+│     page_report.py        Module 9 (preview + PDF/Excel export)
+│
+├── evf/interview/flow.py   INTERVIEW LOGIC: which steps are visible, derived facts,
+│                           consistency checks, unresolved assumptions, module status
+├── evf/engine/             DECISION ENGINE: rule evaluation, verdicts, advisories, gap ranking
+├── evf/calcs/              FINANCIAL CALCULATIONS: pure functions (DDM, FCFE, FCFF, RI,
+│                           multiples, asset-based, liquidation, SOTP, sensitivity, implied)
+├── evf/report/             REPORT GENERATION: report model → Markdown preview, PDF, Excel
+├── evf/session/state.py    SESSION MANAGEMENT: the single CaseState container, reset, save/load
+└── evf/config_loader.py    loads a reading's YAML pack
+config/reading17/
+      interview.yaml        every question (Part A of the design doc)
+      rules.yaml            every engine rule and advisory (Part B)
+      content.yaml          glossary, concept explanations, checklist, methods text, module intros
+tests/                      automated tests: engine scenarios (Part C), calculators, reset/isolation
+```
+
+**Dependency rule:** `ui` → `interview`, `engine`, `calcs`, `report`, `session`. The non-UI layers never import Streamlit. That keeps them testable without a browser.
+
+## 2. Key design choices
+
+| Choice | Why |
+|---|---|
+| **One case container.** All case data lives in `st.session_state["case"]`, a `CaseState` object. | Reset is a single, complete operation (FR-R.4). |
+| **Widget keys include the case ID** (e.g., `w:3f9a…:company_name`), and reset deletes *every* session key. | Streamlit remembers widget values by key. A new case ID guarantees fresh widgets: no carry-over through the UI layer. |
+| **Nothing is written to disk.** Uploads are read in memory; PDF and Excel are built in memory. | No temporary files to clean up (FR-R.5). The only persistence is a Save Case download you trigger yourself (FR-R.7). |
+| **Data-driven interview and rules (YAML).** | A future reading is a new folder under `config/` (NFR-3). |
+| **Calculators take a plain dictionary of inputs and return a result object** with formula, steps and warnings. | Sensitivity and tornado analysis reuse any calculator by re-running it with altered inputs. |
+| **Inputs are edited in tables** with *Value · Provenance · Note* columns. | Every number carries a provenance tag (FR-0.7) without clutter. |
+| **Libraries:** Streamlit, pandas, PyYAML, openpyxl, fpdf2, Altair (comes with Streamlit), pytest | All free and pure Python. fpdf2 needs no external PDF software. |
+| **Claude API not included in the MVP** (D4). The report and profile are template-driven. | Fully usable offline (NFR-4). An optional AI layer can be added later in `evf/ai/` without touching the rest. |
+
+## 3. Case data model (summary)
+
+As built (`evf/session/state.py`). Stage 3 simplified the planned model: evidence and checklist answers are
+facts, engine results and calculator results are recomputed on every screen instead of being stored, and
+comparables are input-table rows.
+
+```
+CaseState
+  case_id, created_at, reading ("reading17")
+  facts            {fact_id: value}         ← every interview answer, incl. evidence text and checklist classes (Modules 1-5, 6.0)
+  nav              {"module": id, "step": {module: index}}
+  selection        {method: {"selected": bool, "role": primary|supporting, "override_reason": str}}
+  selection_basis  {method: engine verdict when selected}   ← flags "needs revisiting" if answers later change a verdict
+  inputs           {method: {"mode", "params": {mode: {key: {value, provenance, note}}}, "rows": {mode: [...]}}}
+  historicals      table rows (line items x years)
+  adjustments      control premium / DLOM / illiquidity + rationale + methods applied to
+  interpretation   conclusion approach, weights, point estimate, rationale, thesis, conclusion, analyst text
+  report           reserved for report options (unused; the analyst's report text is in interpretation)
+```
+Engine results, calculator results, sensitivity and the report are recomputed from this object by
+`evf/analysis.py`, so the screens, the PDF and the Excel workbook always show the same numbers.
+
+## 4. Additions in Stages 5-7
+
+| Addition | Where | Why |
+|---|---|---|
+| Optional `short:` name on a question field | `interview.yaml`, read by `config_loader.py` | Summaries (sidebar, report, Excel) need a self-explanatory name; the on-screen label sits under a question and can be terse |
+| `illustrative_inputs()` + DRAFT reason | `evf/analysis.py`, `evf/report/builder.py` | The report stays DRAFT while teaching values remain |
+| `input_label()` | `evf/calcs/registry.py` | Missing inputs are shown by name, not by code, in every output |
+| Welcome panel text | `content.yaml` → `welcome` | Orientation for first-time users, editable without code |
+| Scenario runner | `tools/run_scenarios.py` | Stage 5: drives the real app through all five scenarios in one session with confirmed resets; writes `docs/05_scenario_test_results.md` |
+| Setup, start and test files | `setup_windows.bat`, `run_app.bat`, `run_tests.bat`, `requirements*.txt`, `.streamlit/config.toml` | Stage 7: install and run without programming |
+
+No architectural change was needed in Stages 5-7.

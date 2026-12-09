@@ -1,0 +1,638 @@
+# Interview configuration for Reading 17 (Equity Valuation: Applications and Processes)
+# Source tags: R17 = your Reading 17 pages; CFA = wider CFA L2 material; S = supplementary; D = design choice.
+# Each step is one screen. A step's fields are shown together; use several fields only for independent facts.
+
+reading:
+  id: reading17
+  title: "Equity Valuation: Applications and Processes"
+  source_edition: "SchweserNotes, CFA Level II, Reading 17 (Module 17.1)"
+
+modules:
+  - {id: m1, number: 1, title: "Valuation objective", process_step: 1}
+  - {id: m2, number: 2, title: "Understand the business", process_step: 1}
+  - {id: m3, number: 3, title: "Valuation assumptions", process_step: 1}
+  - {id: m4, number: 4, title: "Industry & competition", process_step: 1}
+  - {id: m5, number: 5, title: "Financial statement quality", process_step: 1}
+  - {id: m6, number: 6, title: "Methodology selection", process_step: 3}
+  - {id: m7, number: 7, title: "Valuation execution", process_step: 4}
+  - {id: m8, number: 8, title: "Interpretation", process_step: 5}
+  - {id: m9, number: 9, title: "Research report", process_step: 5}
+
+process_steps:
+  1: "Understand the business"
+  2: "Forecast company performance"
+  3: "Select the appropriate valuation model"
+  4: "Convert forecasts into a valuation"
+  5: "Apply the valuation conclusions"
+
+option_sets:
+  yes_no: &yes_no
+    - {value: "yes", label: "Yes"}
+    - {value: "no", label: "No"}
+  force_rating: &force_rating
+    - {value: low, label: "Low"}
+    - {value: medium, label: "Medium"}
+    - {value: high, label: "High"}
+    - {value: insufficient, label: "Insufficient information"}
+
+steps:
+  # ---------------- MODULE 1 ----------------
+  - id: q1_1
+    module: m1
+    title: "Which company are you valuing?"
+    why: "Every analysis is a separate case. These details label the case and the report."
+    affects: "Report header and currency of all values. Not used by the method engine."
+    source: D
+    learn: [valuation, intrinsic_value]
+    fields:
+      - {fact: company_name, label: "Company name", type: text, required: true}
+      - {fact: ticker, label: "Ticker (leave empty for a private company)", type: text}
+      - {fact: exchange, label: "Exchange", type: text}
+      - {fact: industry, label: "Industry", type: text, required: true}
+      - {fact: country, label: "Country", type: text}
+      - {fact: currency, label: "Reporting currency (e.g., USD)", type: text, required: true}
+      - {fact: valuation_date, label: "Valuation date", type: date, required: true}
+
+  - id: q1_2
+    module: m1
+    title: "What is the purpose of this valuation?"
+    why: "The purpose decides which definition of value and which perspective are relevant. The reading says an analyst should be aware of the purpose of the valuation (R17 p2). Its list of applications maps onto these options (R17 p3-p4)."
+    affects: "Engine rules F-P2, M-P1, S-P1, S-P2; the default definition of value in Module 3; advisories AV4 and AV10."
+    source: R17
+    learn: [applications, purpose_matters]
+    fields:
+      - fact: purpose
+        label: "Purpose"
+        short: "Valuation purpose"
+        type: radio
+        required: true
+        options:
+          - {value: equity_research, label: "Public equity research (stock selection)"}
+          - {value: buy_hold_sell, label: "Buy / hold / sell decision (stock selection)"}
+          - {value: market_expectations, label: "Market expectations: what is the price implying? (reading the market)"}
+          - {value: ma, label: "M&A or other corporate action (projecting the value of corporate actions)"}
+          - {value: fairness_opinion, label: "Fairness opinion"}
+          - {value: private_company, label: "Private company valuation"}
+          - {value: portfolio_mgmt, label: "Portfolio management"}
+          - {value: corporate_strategy, label: "Corporate strategy (planning and consulting)"}
+          - {value: investor_communication, label: "Investor communication"}
+          - {value: academic, label: "Academic case study"}
+
+  - id: q1_3
+    module: m1
+    title: "What ownership interest is being valued?"
+    why: "A controlling owner can change dividend policy, capital structure and strategy; a minority investor cannot. The reading uses exactly this example: for a controlling interest a cash-flow model may be more appropriate than a dividend model (R17 p7)."
+    affects: "Pre-fills the suggestion for the perspective in Module 3; consistency check CC1."
+    source: R17
+    learn: [control_vs_minority]
+    fields:
+      - fact: interest
+        label: "Interest"
+        short: "Ownership interest"
+        type: radio
+        required: true
+        options:
+          - {value: minority, label: "Minority (non-controlling) stake"}
+          - {value: controlling, label: "Controlling stake"}
+          - {value: full_equity, label: "100% of the equity"}
+          - {value: enterprise, label: "Whole enterprise (debt + equity)"}
+
+  - id: q1_3a
+    module: m1
+    title: "What kind of buyer is involved?"
+    show_if: {purpose: ma}
+    why: "Investment value is the value to a particular buyer, including perceived synergies with that buyer's existing assets (R17 p2). Strategic buyers usually expect synergies; financial buyers usually do not."
+    affects: "Suggested definition of value (Module 3) and advisory AV3."
+    source: R17
+    learn: [investment_value]
+    fields:
+      - fact: buyer_type
+        label: "Buyer"
+        short: "Buyer type"
+        type: radio
+        dk: true
+        options:
+          - {value: strategic, label: "Strategic buyer (expects synergies)"}
+          - {value: financial, label: "Financial buyer (e.g., private equity)"}
+
+  - id: q1_3b
+    module: m1
+    title: "Is the opinion about the price received by minority shareholders?"
+    show_if: {purpose: fairness_opinion}
+    why: "The reading describes fairness opinions as professional opinions about the fairness of the price to be received by minority shareholders in a merger or acquisition (R17 p3)."
+    affects: "Advisory AV4 and the scope section of the report."
+    source: R17
+    learn: [applications]
+    fields:
+      - {fact: fairness_minority, label: "Minority shareholders' price?", type: radio, options: *yes_no}
+
+  - id: q1_4
+    module: m1
+    title: "Who is the audience, and over what horizon?"
+    why: "The audience sets the tone and level of disclosure of the report. The horizon matters for buy/hold/sell and portfolio decisions."
+    affects: "Report only. Not used by the method engine."
+    source: D
+    fields:
+      - fact: audience
+        label: "Intended audience"
+        type: radio
+        options:
+          - {value: self, label: "Self / study"}
+          - {value: committee, label: "Investment committee"}
+          - {value: client, label: "Client"}
+          - {value: board, label: "Board of directors"}
+          - {value: regulator, label: "Regulator / court"}
+          - {value: other, label: "Other"}
+      - fact: horizon
+        label: "Investment horizon"
+        type: radio
+        show_if: {purpose: [equity_research, buy_hold_sell, portfolio_mgmt]}
+        options:
+          - {value: lt1, label: "Under 1 year"}
+          - {value: 1to3, label: "1-3 years"}
+          - {value: 3to5, label: "3-5 years"}
+          - {value: gt5, label: "Over 5 years"}
+
+  - id: q1_5
+    module: m1
+    title: "Market price (if the shares are traded)"
+    show_if: {purpose: {not: [private_company]}}
+    why: "Perceived mispricing compares your estimate of intrinsic value with the market price (R17 p1). Market prices also contain the market's expectations, which you can extract by reading the market (R17 p3). Remember: price is not intrinsic value."
+    affects: "Module 8 mispricing panel and 'Reading the market' (AV5). Leave empty if not applicable."
+    source: R17
+    learn: [mispricing, reading_the_market]
+    fields:
+      - {fact: listed, label: "Is the stock publicly traded?", type: radio, options: *yes_no}
+      - {fact: market_price, label: "Current share price", type: number, show_if: {listed: "yes"}}
+      - {fact: market_price_source, label: "Source of the price (e.g., exchange website)", type: text, show_if: {listed: "yes"}}
+      - {fact: market_price_date, label: "Price date", type: date, show_if: {listed: "yes"}}
+
+  # ---------------- MODULE 2 ----------------
+  - id: q2_1
+    module: m2
+    title: "Describe the business model"
+    why: "Understanding the business is step 1 of the valuation process (R17 p2). A clear description of how the company makes money is the basis for every forecast."
+    affects: "Business profile and report (company overview)."
+    source: R17
+    learn: [valuation_process]
+    fields:
+      - {fact: profile_model, label: "Business model: what does the company sell, to whom, and how?", type: textarea}
+      - {fact: profile_revenue, label: "Main revenue sources", type: textarea}
+
+  - id: q2_2
+    module: m2
+    title: "How many distinct business segments does the company have?"
+    why: "Sum-of-the-parts valuation values each division separately. It is most useful when divisions have different business models and risk characteristics (R17 p6)."
+    affects: "Gate for SOTP (S-C1, S-C2); global rule G4; multiples rule M-C3."
+    source: R17
+    learn: [sotp]
+    fields:
+      - fact: segments_count
+        label: "Number of segments"
+        type: radio
+        dk: true
+        options:
+          - {value: "1", label: "One"}
+          - {value: "2", label: "Two"}
+          - {value: "3+", label: "Three or more"}
+
+  - id: q2_3
+    module: m2
+    title: "Do the segments have different business models and risk characteristics?"
+    show_if: {segments_count: ["2", "3+"]}
+    why: "This is the reading's test for when sum-of-the-parts is especially useful, e.g. a conglomerate (R17 p6)."
+    affects: "S-C2 (up to +3 for SOTP), G4 (-1 for consolidated models), M-C3, advisory AV6."
+    source: R17
+    learn: [sotp, conglomerate_discount]
+    fields:
+      - fact: segments_diverse
+        label: "Different business models / risks?"
+        type: radio
+        dk: true
+        options: *yes_no
+      - fact: segments
+        label: "List the segments (optional now; needed for the SOTP calculator)"
+        type: table
+        columns: [Segment, Industry, "% of revenue", "% of profit"]
+
+  - id: q2_4
+    module: m2
+    title: "Where is the business in its life cycle, and is it profitable?"
+    why: "Growth stage and profitability decide whether earnings-based and cash-flow-based models can be anchored on today's numbers."
+    affects: "D-C5, F-C2, R-C5, M-C1, L-C2, advisory AV8."
+    source: CFA
+    fields:
+      - fact: growth_stage
+        label: "Stage"
+        short: "Life-cycle stage"
+        type: radio
+        options:
+          - {value: early, label: "Early stage"}
+          - {value: high_growth, label: "High growth"}
+          - {value: mature, label: "Mature"}
+          - {value: declining, label: "Declining"}
+      - fact: profitability
+        label: "Current profitability"
+        type: radio
+        options:
+          - {value: profitable, label: "Profitable"}
+          - {value: breakeven, label: "Around break-even"}
+          - {value: loss_making, label: "Loss-making"}
+
+  - id: q2_5
+    module: m2
+    title: "Can earnings growth be estimated with reasonable confidence?"
+    why: "This is one of the reading's own examples of a company characteristic that guides model choice (R17 p7). Present-value models need forecastable growth."
+    affects: "D-C6, E-C5, F-C2, F-C5, R-C3 (critical fact)."
+    source: R17
+    learn: [model_selection]
+    fields:
+      - fact: earnings_growth_estimable
+        label: "Estimable?"
+        short: "Earnings growth estimable"
+        type: radio
+        dk: true
+        options:
+          - {value: "yes", label: "Yes"}
+          - {value: partly, label: "Partly"}
+          - {value: "no", label: "No"}
+      - fact: earnings_stability
+        label: "How stable are earnings?"
+        type: radio
+        options:
+          - {value: stable, label: "Stable"}
+          - {value: cyclical, label: "Cyclical"}
+          - {value: volatile, label: "Volatile"}
+
+  - id: q2_6
+    module: m2
+    title: "What is the company's dividend history?"
+    why: "'Does it pay dividends?' is the first example the reading gives of a company characteristic that guides model selection (R17 p7)."
+    affects: "Gate for DDM; D-C1, D-C3, D-C4, E-C2, F-C4, R-C1 (critical fact)."
+    source: R17
+    learn: [model_selection, ddm]
+    fields:
+      - fact: dividends
+        label: "Dividends"
+        short: "Dividend history"
+        type: radio
+        dk: true
+        options:
+          - {value: none, label: "None"}
+          - {value: irregular, label: "Irregular"}
+          - {value: stable, label: "Stable"}
+          - {value: growing, label: "Growing"}
+          - {value: recently_cut, label: "Recently cut"}
+
+  - id: q2_7
+    module: m2
+    title: "Is the dividend policy clearly linked to earnings or cash generation?"
+    show_if: {dividends: [stable, growing]}
+    why: "A dividend model works best when dividends reflect the company's capacity to pay (CFA, DDM reading). Otherwise the dividend stream may not represent the value available to shareholders."
+    affects: "D-C2, E-C2."
+    source: CFA
+    learn: [ddm]
+    fields:
+      - {fact: dividend_link, label: "Linked to earnings?", short: "Dividend linked to earnings", type: radio, dk: true, options: *yes_no}
+
+  - id: q2_8
+    module: m2
+    title: "What has free cash flow looked like recently?"
+    why: "Free cash flow (operating cash flow minus capital spending) is the cash available to capital providers. The reading notes that equity holders are entitled to more than just dividends, which is why free cash flow models exist (R17 p5-p6)."
+    affects: "Gate for FCFE and FCFF; E-C1, F-C1, R-C1 (critical fact)."
+    source: R17
+    learn: [fcf_models]
+    fields:
+      - fact: fcf_sign
+        label: "Free cash flow"
+        short: "Recent free cash flow"
+        type: radio
+        dk: true
+        options:
+          - {value: positive, label: "Mostly positive"}
+          - {value: negative, label: "Mostly negative"}
+          - {value: mixed, label: "Mixed"}
+
+  - id: q2_9
+    module: m2
+    title: "Leverage and capital structure"
+    why: "FCFE is sensitive to borrowing decisions. FCFF values the whole firm before debt payments, so it copes better with high or changing leverage (CFA, FCF reading)."
+    affects: "E-C3, E-C4, F-C3."
+    source: CFA
+    learn: [fcf_models]
+    fields:
+      - fact: leverage
+        label: "Financial leverage"
+        type: radio
+        options:
+          - {value: low, label: "Low"}
+          - {value: moderate, label: "Moderate"}
+          - {value: high, label: "High"}
+      - {fact: leverage_change, label: "Is a significant change in leverage expected?", type: radio, options: *yes_no}
+
+  - id: q2_10
+    module: m2
+    title: "Assets: how important are intangibles, and what is the asset base?"
+    why: "'Does it have significant intangible assets?' is one of the reading's examples (R17 p7). Asset-based models sum the market values of assets owned or controlled and are commonly used for natural-resource firms (R17 p6). Significant intangibles are hard to value this way."
+    affects: "A-C1 to A-C4, R-C2, R-C4, E-C6, F-C6."
+    source: R17
+    learn: [asset_based, model_selection]
+    fields:
+      - fact: intangibles
+        label: "Intangible assets are..."
+        type: radio
+        options:
+          - {value: significant, label: "Significant (brands, IP, software, customer relationships)"}
+          - {value: moderate, label: "Moderate"}
+          - {value: minor, label: "Minor"}
+      - fact: asset_type
+        label: "Asset base"
+        type: radio
+        options:
+          - {value: natural_resources, label: "Natural resources (oil, gas, mining)"}
+          - {value: financial_institution, label: "Financial institution (bank, insurer)"}
+          - {value: real_estate_holding, label: "Real estate / holding company"}
+          - {value: asset_heavy, label: "Asset-heavy operating business"}
+          - {value: asset_light, label: "Asset-light business"}
+
+  - id: q2_11
+    module: m2
+    title: "Other business characteristics"
+    why: "These descriptive answers build the business profile and report. They are independent of each other, so they are grouped."
+    affects: "Business profile and report. Not used by the method engine."
+    source: D
+    fields:
+      - {fact: profile_costs, label: "Cost structure (fixed vs variable) and capital intensity", type: textarea}
+      - {fact: profile_growth, label: "Main growth drivers", type: textarea}
+      - {fact: profile_geography, label: "Geographic exposure", type: textarea}
+      - {fact: profile_position, label: "Competitive positioning (brief)", type: textarea}
+
+  - id: q2_12
+    module: m2
+    title: "Distress screen: do any of these apply?"
+    why: "The valuation models in this topic area rest on the going-concern assumption (R17 p2). These signals suggest it may not hold. Tick only what you have evidence for."
+    affects: "Sets 'going-concern doubt' (D-C7, A-C5, L-C1, L-C3) and prompts you in Module 3."
+    source: R17
+    learn: [going_concern]
+    fields:
+      - fact: distress_signals
+        label: "Tick all that apply"
+        short: "Distress signals"
+        type: multiselect
+        required: true
+        options:
+          - {value: recurring_losses, label: "Recurring losses"}
+          - {value: covenant, label: "Covenant breach or waiver"}
+          - {value: refinancing, label: "Refinancing difficulty within 12 months"}
+          - {value: auditor_gc, label: "Auditor going-concern note"}
+          - {value: distressed_rating, label: "Distressed credit rating"}
+          - {value: none, label: "None of these"}
+          - {value: unknown, label: "I don't know"}
+
+  # ---------------- MODULE 3 ----------------
+  - id: q3_1
+    module: m3
+    title: "Going-concern assumption"
+    why: "A going-concern value assumes the company keeps operating. A liquidation value is what the assets would fetch if sold separately, net of liabilities. An orderly liquidation value assumes the assets can be sold over time for better prices (R17 p2)."
+    affects: "Global rules G1 and G2; L-P1; A-P1 (critical fact)."
+    source: R17
+    learn: [going_concern, liquidation_value]
+    fields:
+      - fact: going_concern
+        label: "Assumption"
+        short: "Going-concern assumption"
+        type: radio
+        options:
+          - {value: going_concern, label: "Going concern"}
+          - {value: liquidation, label: "Liquidation"}
+          - {value: orderly_liquidation, label: "Orderly liquidation"}
+          - {value: uncertain, label: "Uncertain (recorded as an unresolved assumption)"}
+
+  - id: q3_2
+    module: m3
+    title: "Definition of value"
+    why: "Intrinsic value is the most relevant definition for most investment decisions; investment value may be more appropriate for acquisitions (R17 p2). Fair market value is the price between hypothetical willing, informed and able parties."
+    affects: "Report scope; advisory AV3; consistency checks CC3 and CC6."
+    source: R17
+    learn: [definitions_of_value]
+    suggest: value_definition
+    fields:
+      - fact: value_definition
+        label: "Definition of value"
+        type: radio
+        options:
+          - {value: intrinsic, label: "Intrinsic value"}
+          - {value: fmv, label: "Fair market value"}
+          - {value: investment, label: "Investment value (value to a specific buyer)"}
+          - {value: undetermined, label: "Undetermined (recorded as an unresolved assumption)"}
+
+  - id: q3_3
+    module: m3
+    title: "Buyer-specific synergies"
+    show_if: {value_definition: investment}
+    why: "Investment value can include perceived synergies with the buyer's existing assets (R17 p2). They should be valued and labelled separately from the stand-alone business."
+    affects: "Advisory AV3; FCFF calculator synergy line."
+    source: R17
+    learn: [investment_value]
+    fields:
+      - fact: synergies
+        label: "Synergies"
+        short: "Buyer-specific synergies"
+        type: radio
+        options:
+          - {value: quantifiable, label: "Identified and quantifiable"}
+          - {value: not_quantifiable, label: "Identified, not quantifiable"}
+          - {value: none, label: "None"}
+
+  - id: q3_4
+    module: m3
+    title: "Confirm the valuation perspective"
+    why: "The perspective decides whose cash flows matter. A controlling owner can set dividend policy (R17 p7); an enterprise view values debt and equity together."
+    affects: "Gate for DDM, FCFE, FCFF; D-P1, D-P2 (block), E-P1, F-P1 (critical fact)."
+    source: R17
+    learn: [control_vs_minority]
+    suggest: perspective
+    fields:
+      - fact: perspective
+        label: "Perspective"
+        short: "Valuation perspective"
+        type: radio
+        options:
+          - {value: minority, label: "Minority interest"}
+          - {value: controlling, label: "Controlling interest"}
+          - {value: enterprise, label: "Enterprise value (debt + equity)"}
+          - {value: other, label: "Other"}
+
+  # ---------------- MODULE 4 ----------------
+  - id: q4_1
+    module: m4
+    title: "Force 1 of 5: Threat of new entrants"
+    why: "Industry attractiveness (long-term profitability) is determined by the interaction of Porter's five forces (R17 p4). High entry threat erodes margins over time."
+    affects: "Industry attractiveness; forecast warnings in Module 7. Does not change method verdicts (E4)."
+    source: R17
+    learn: [five_forces]
+    guiding: ["Are there scale economies or high capital requirements?", "Are there strong brands, patents, licences or regulation?", "How hard is it for new firms to reach customers (distribution, switching costs)?"]
+    fields:
+      - {fact: force_entrants, label: "Threat of new entrants", type: radio, options: *force_rating}
+      - {fact: force_entrants_ev, label: "Evidence and source", type: textarea}
+
+  - id: q4_2
+    module: m4
+    title: "Force 2 of 5: Threat of substitutes"
+    why: "Substitutes cap the price an industry can charge (R17 p4)."
+    affects: "Industry attractiveness; forecast warnings in Module 7."
+    source: R17
+    learn: [five_forces]
+    guiding: ["Can customers meet the same need another way?", "Is the substitute cheaper or better?", "How costly is it for customers to switch?"]
+    fields:
+      - {fact: force_substitutes, label: "Threat of substitutes", type: radio, options: *force_rating}
+      - {fact: force_substitutes_ev, label: "Evidence and source", type: textarea}
+
+  - id: q4_3
+    module: m4
+    title: "Force 3 of 5: Bargaining power of buyers"
+    why: "Powerful buyers push prices down and terms up (R17 p4)."
+    affects: "Industry attractiveness; forecast warnings in Module 7."
+    source: R17
+    learn: [five_forces]
+    guiding: ["Are customers concentrated or large relative to the company?", "Is the product standardised?", "Can buyers integrate backwards?"]
+    fields:
+      - {fact: force_buyers, label: "Bargaining power of buyers", type: radio, options: *force_rating}
+      - {fact: force_buyers_ev, label: "Evidence and source", type: textarea}
+
+  - id: q4_4
+    module: m4
+    title: "Force 4 of 5: Bargaining power of suppliers"
+    why: "Powerful suppliers capture part of the industry's profit (R17 p4)."
+    affects: "Industry attractiveness; forecast warnings in Module 7."
+    source: R17
+    learn: [five_forces]
+    guiding: ["Are there few suppliers of key inputs?", "Are inputs specialised, with no substitutes?", "Could suppliers integrate forwards?"]
+    fields:
+      - {fact: force_suppliers, label: "Bargaining power of suppliers", type: radio, options: *force_rating}
+      - {fact: force_suppliers_ev, label: "Evidence and source", type: textarea}
+
+  - id: q4_5
+    module: m4
+    title: "Force 5 of 5: Rivalry among existing competitors"
+    why: "Intense rivalry competes away returns (R17 p4)."
+    affects: "Industry attractiveness; forecast warnings in Module 7."
+    source: R17
+    learn: [five_forces]
+    guiding: ["How many competitors are there, and of what size?", "Is industry growth slow?", "Are fixed costs or exit barriers high?", "Is there price competition?"]
+    fields:
+      - {fact: force_rivalry, label: "Rivalry among competitors", type: radio, options: *force_rating}
+      - {fact: force_rivalry_ev, label: "Evidence and source", type: textarea}
+
+  - id: q4_6
+    module: m4
+    title: "Competitive strategy and execution"
+    why: "The reading names three generic strategies: cost leadership, product differentiation, and focus (one of those within a particular segment). Once the strategy is identified, evaluate how well the company executes it over time (R17 p4)."
+    affects: "Report (competitive positioning); forecast warnings in Module 7."
+    source: R17
+    learn: [generic_strategies]
+    fields:
+      - fact: strategy
+        label: "Generic strategy"
+        type: radio
+        options:
+          - {value: cost_leadership, label: "Cost leadership (lowest-cost producer)"}
+          - {value: differentiation, label: "Product differentiation (premium price for features/services)"}
+          - {value: focus_cost, label: "Focus: cost leadership within a segment"}
+          - {value: focus_differentiation, label: "Focus: differentiation within a segment"}
+          - {value: unclear, label: "Unclear / no consistent strategy (supplementary label)"}
+      - fact: execution
+        label: "Evidence of execution over time"
+        type: radio
+        options:
+          - {value: strong, label: "Strong"}
+          - {value: mixed, label: "Mixed"}
+          - {value: weak, label: "Weak"}
+          - {value: insufficient, label: "Insufficient information"}
+      - {fact: execution_ev, label: "Evidence (margin trends, market share, returns on capital)", type: textarea}
+
+  # ---------------- MODULE 5 ----------------
+  - id: q5_a
+    module: m5
+    title: "Part A: Quality-of-earnings categories"
+    type: checklist
+    checklist_part: A
+    why: "Valuation is built on financial reports, so their accuracy and detail matter. Important effects of management discretion often appear only in the footnotes (R17 p4)."
+    affects: "Statement-quality summary; G3, R-D3, advisory AV9."
+    source: R17
+    learn: [quality_of_information]
+
+  - id: q5_b
+    module: m5
+    title: "Part B: The ten warning signs"
+    type: checklist
+    checklist_part: B
+    why: "The reading lists ten warning signs of poor earnings quality and of risk of negative earnings surprises (R17 p5). A warning sign is not evidence of wrongdoing."
+    affects: "Statement-quality summary; G3, R-D3."
+    source: R17
+    learn: [quality_of_information]
+
+  - id: q5_c
+    module: m5
+    title: "Part C: Supplementary checks"
+    type: checklist
+    checklist_part: C
+    why: "Two common checks from financial statement analysis that are not on your Reading 17 pages (CFA, supplementary)."
+    affects: "Statement-quality summary."
+    source: CFA
+    learn: [quality_of_information]
+
+  # ---------------- MODULE 6 (data inventory) ----------------
+  - id: q6_0
+    module: m6
+    title: "Data inventory: what information do you have?"
+    why: "The second model-selection criterion is whether the model is appropriate given the quality and availability of input data (R17 p7). These questions are independent, so they are grouped."
+    affects: "The Data (D) score of every method, and whether multiples, asset-based and RI can be assessed at all."
+    source: R17
+    learn: [model_selection]
+    fields:
+      - fact: data_history
+        label: "Years of historical financial statements available"
+        type: radio
+        options:
+          - {value: none, label: "None"}
+          - {value: "1-2", label: "1-2 years"}
+          - {value: "3+", label: "3 or more years"}
+      - fact: data_forecast
+        label: "Your confidence in forecasting the company's performance"
+        type: radio
+        options:
+          - {value: high, label: "High"}
+          - {value: medium, label: "Medium"}
+          - {value: low, label: "Low"}
+      - {fact: data_dividends, label: "Is a dividend history available?", type: radio, options: *yes_no, show_if: {dividends: {not: [none, unknown]}}}
+      - fact: data_comps
+        label: "Comparable companies"
+        type: radio
+        dk: true
+        options:
+          - {value: good, label: "Good (3+ close peers)"}
+          - {value: weak, label: "Weak"}
+          - {value: none, label: "None"}
+      - {fact: data_transactions, label: "Recent comparable transactions (deals)?", type: radio, options: *yes_no, show_if: {purpose: ma}}
+      - fact: data_segments
+        label: "Segment-level financial data"
+        type: radio
+        show_if: {segments_count: ["2", "3+"]}
+        options:
+          - {value: "yes", label: "Yes"}
+          - {value: partial, label: "Partial"}
+          - {value: "no", label: "No"}
+      - fact: data_asset_values
+        label: "Market values for the major assets"
+        type: radio
+        dk: true
+        options:
+          - {value: "yes", label: "Yes"}
+          - {value: partial, label: "Partial"}
+          - {value: "no", label: "No"}
+      - fact: data_book_reliable
+        label: "Are book values reliable (clean accounting, few unrecorded assets)?"
+        type: radio
+        dk: true
+        options: *yes_no
