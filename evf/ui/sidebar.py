@@ -9,6 +9,7 @@ from evf.examples import build_case, load_examples
 from evf.interview import flow
 from evf.session.state import (CaseState, install_loaded_case, load_case_bytes, reset_session, save_case_bytes)
 from evf.ui.common import STATUS_ICON, go, wkey
+from evf.ui.page_fundamentals import has_figures
 
 CONFIRM_KEY = "confirm_reset"  # not case data; deleted by the reset itself
 
@@ -87,6 +88,11 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     if sb.button(f"{STATUS_ICON[m10_state]}  10. Management confidence", key=wkey(c, "nav", "m10"), width="stretch",
                  type="primary" if c.nav.get("module") == "m10" else "secondary"):
         go("m10")
+        st.rerun()
+    m11_state = "complete" if has_figures(c) else "not_started"
+    if sb.button(f"{STATUS_ICON[m11_state]}  11. Fundamental analysis", key=wkey(c, "nav", "m11"), width="stretch",
+                 type="primary" if c.nav.get("module") == "m11" else "secondary"):
+        go("m11")
         st.rerun()
     sb.caption("○ not started · ◐ in progress · ● complete · ◑ has open items · ⚠ needs revisiting")
 

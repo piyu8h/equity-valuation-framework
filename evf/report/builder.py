@@ -13,6 +13,8 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
+from evf.fundamentals.checks import checklist_links, forecast_check, history_text
+from evf.fundamentals.ratios import analyse_history
 from evf.nlp.case_link import LIMITS, analyse_transcript
 from evf.nlp.confidence import language_notes
 from evf.session.state import CaseState
@@ -260,9 +262,10 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
                "This report was produced with an educational tool. It is not investment advice."], NOTE)
     sections.append(s)
 
-    s = confidence_section(case)
-    if s:
-        sections.append(s)
+    for s in (confidence_section(case), fundamentals_section(pack, case)):
+        if s:                                   # appendices are numbered after the last section present
+            s.number = sections[-1].number + 1
+            sections.append(s)
 
     subtitle = f"Equity valuation report - prepared {date.today().isoformat()}"
     return Report(f"{name}", subtitle, bool(draft_reasons), draft_reasons, sections)
@@ -289,6 +292,50 @@ def confidence_section(case: CaseState) -> Section | None:
               "-" if a.score.index is None else f"{a.score.index:.1f}", a.score.band_label or "not scored",
               "; ".join(language_notes(a.score))] for a in r.answers], ESTIMATE)
     s.bullets([x.replace("**", "") for x in LIMITS], NOTE)
+    return s
+
+
+def _ratio_text(cell, unit):
+    if not cell.has_value:
+        return "-"
+    v = cell.value
+    return f"{v:.1%}" if unit == "pct" else f"{v:,.1f}" if unit == "days" else f"{v:,.0f}" if unit == "money" \
+        else f"{v:,.2f}"
+
+
+def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
+    """Appendix from page 11 (supplementary). Only when figures were entered; never affects any value."""
+    fa = analyse_history(case.historicals)
+    if not fa.has_data:
+        return None
+    units = (case.fundamentals or {}).get("units")
+    s = Section(16, "Appendix: fundamental analysis (supplementary)")
+    s.para("Ratios calculated from the historical figures in the case"
+           + (f" ({case.facts.get('currency') or 'currency not stated'}, {units})" if units else "")
+           + ". Standard CFA financial-analysis definitions; balance-sheet figures are averaged over the year where an "
+             "opening balance exists. Nothing was estimated: a ratio without its inputs is shown as '-'. This appendix "
+             "does not change any value in this report.", NOTE)
+    rows = []
+    for r in fa.ratios.values():
+        latest = next(((y, c) for y, c in zip(reversed(fa.years), reversed(r.cells)) if c.has_value), None)
+        rows.append([r.label, latest[0] if latest else "-", _ratio_text(latest[1], r.unit) if latest else "-",
+                     r.trend or "-", ("needs " + ", ".join(r.needs)) if r.needs and not latest else ""])
+    s.table(["Ratio", "Latest year", "Value", "Trend", "Note"], rows, ESTIMATE)
+    dp = fa.dupont()
+    if dp:
+        d = dp[-1]
+        s.para(f"DuPont ({d['year']}): ROE {d['roe']:.1%} = tax burden {d['tax_burden']:.3f} x interest burden "
+               f"{d['interest_burden']:.3f} x EBIT margin {d['ebit_margin']:.1%} x asset turnover "
+               f"{d['asset_turnover']:.3f} x equity multiplier {d['equity_multiplier']:.3f}.", ESTIMATE)
+    fc = forecast_check(case, fa)
+    if fc:
+        s.table(["Method", "Assumption", "Value", "Compared with", "History", "Position"],
+                [[r.method, r.assumption, f"{r.value:.1%}", r.compared_with, history_text(r), r.position or "-"]
+                 for r in fc], NOTE)
+        s.para("'Above' or 'below' describes the gap between an assumption and the history only; the explanation "
+               "belongs in the analyst's interpretation (Module 8).", NOTE)
+    s.bullets([f"Module 5 check {lk.check_id} ({lk.title}): {lk.pattern}"
+               for lk in checklist_links(fa, pack.content["checklist"])], NOTE)
     return s
 
 

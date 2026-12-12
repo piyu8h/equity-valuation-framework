@@ -36,11 +36,14 @@ class CaseState:
     # Module 10 (supplementary): {"text", "source", "label", "roles": {speaker: role}}. Results are recomputed from
     # these, never stored. Held only in this session; New analysis erases it; included in a saved case file.
     transcript: dict = field(default_factory=dict)
+    # Page 11 (supplementary): settings for the shared history table, e.g. {"units": "millions"}. The figures
+    # themselves stay in `historicals` (shared with Module 7).
+    fundamentals: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
-                    or self.adjustments or self.interpretation or self.report or self.transcript)
+                    or self.adjustments or self.interpretation or self.report or self.transcript or self.fundamentals)
 
     @property
     def company_name(self) -> str:

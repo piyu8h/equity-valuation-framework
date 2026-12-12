@@ -12,6 +12,8 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
+from evf.fundamentals.checks import forecast_check
+from evf.fundamentals.ratios import analyse_history, load_settings
 from evf.nlp.case_link import LIMITS, analyse_transcript
 from evf.nlp.transcript import ROLE_LABELS
 from evf.report.builder import Report, _inputs
@@ -175,7 +177,32 @@ def to_excel(pack: ReadingPack, case: CaseState, an: CaseAnalysis, rep: Report) 
         pd.DataFrame([[u["label"], u["status"], u["module"], u["critical"]] for u in an.unresolved],
                      columns=["Item", "Status", "Module", "Critical"]).to_excel(xw, sheet_name="Unresolved", index=False)
         _confidence_sheets(case, xw)
+        _fundamental_sheets(pack, case, xw)
     return buf.getvalue()
+
+
+def _fundamental_sheets(pack: ReadingPack, case: CaseState, xw):
+    """Page 11 (supplementary): every ratio for every year, and the forecast check. Only when figures exist."""
+    fa = analyse_history(case.historicals)
+    if not fa.has_data:
+        return
+    rows = []
+    for r in fa.ratios.values():
+        rows.append([fa_family_label(r.family), r.label, r.unit,
+                     *[c.value if c.has_value else (c.note or c.status) for c in r.cells],
+                     r.trend or "", r.formula])
+    pd.DataFrame(rows, columns=["Family", "Ratio", "Unit", *fa.years, "Trend", "Formula"]).to_excel(
+        xw, sheet_name="Fundamental ratios", index=False)
+    fc = forecast_check(case, fa)
+    if fc:
+        pd.DataFrame([[r.method, r.assumption, r.value, r.compared_with, r.low, r.high, r.years, r.position, r.note]
+                      for r in fc], columns=["Method", "Assumption", "Value", "Compared with", "History low",
+                                             "History high", "Years", "Position", "Note"]).to_excel(
+            xw, sheet_name="Forecast check", index=False)
+
+
+def fa_family_label(fid: str) -> str:
+    return dict(load_settings().families).get(fid, fid)
 
 
 def _confidence_sheets(case: CaseState, xw):

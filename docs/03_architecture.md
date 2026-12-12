@@ -106,3 +106,22 @@ config/nlp/
   report appendix (section 15) and two Excel sheets. New analysis erases it like everything else.
 - **Room for the next page:** the *Supplementary* group in the sidebar is where the planned fundamental-analysis page
   (stage FA) will go, without changing the Reading 17 modules.
+
+## 6. Addition: fundamental analysis (supplementary, from 2026-12-12)
+
+Design and decisions FA1-FA8: `docs/11_fundamental_analysis_design.md`. Same dependency rule: no Streamlit inside.
+
+```
+evf/fundamentals/
+      ratios.py        settings + the 32 ratios (per year), trends, DuPont, sign checks, Module 7 summary
+      checks.py        forecast check against Module 7 assumptions; links to Module 5 checks C1, C2, B9
+config/fundamentals/
+      ratios.yaml          lines of the shared history table, ratio labels/formulas/meanings, trend limits
+      sample_history.yaml  fictional practice figures (the design's worked example)
+```
+- **One shared table (FA2):** `CaseState.historicals` is used by Module 7 and by page 11 (`evf/ui/page_fundamentals.py`,
+  which reuses Module 7's table panel); `CaseState.fundamentals` holds only the units choice. Line names and
+  years come from `ratios.yaml`; `with_all_lines()` adds missing standard lines to older cases without touching
+  what was entered.
+- **Change to a tested area:** Module 7's ratio function moved into `evf/fundamentals` so there is one copy of each
+  formula; a test keeps the old function as a reference and checks the results are identical on old data.

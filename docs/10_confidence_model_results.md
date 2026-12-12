@@ -1,6 +1,6 @@
 # Management confidence model: Stage S2 results
 
-Generated 2026-12-12 10:49 by `tools/run_confidence_check.py` (double-click `run_confidence_check.bat`). Do not edit by hand. Design: [09_management_confidence_design.md](09_management_confidence_design.md).
+Generated 2026-12-12 12:41 by `tools/run_confidence_check.py` (double-click `run_confidence_check.bat`). Do not edit by hand. Design: [09_management_confidence_design.md](09_management_confidence_design.md).
 
 All text below is **fictional**. The scores describe language only: how certain, specific and direct the words are, never intent or honesty.
 

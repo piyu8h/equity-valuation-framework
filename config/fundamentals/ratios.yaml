@@ -1,0 +1,256 @@
+# Fundamental analysis (page 11, supplementary). Design: docs/11_fundamental_analysis_design.md (decisions FA1-FA8).
+#
+# What you can change here safely: labels, the formula and meaning text shown on screen, the order of families and
+# ratios, and the "stable" thresholds. The calculations themselves are in evf/fundamentals/ratios.py and are tested;
+# every ratio id below must exist there (the tests fail and name the id if one is misspelled).
+# After any change, run run_tests.bat.
+
+version: 1
+
+# The five year columns of the shared history table (Module 7 and page 11). Do not rename: saved cases use them.
+years: ["Y-4", "Y-3", "Y-2", "Y-1", "Y0 (latest)"]
+
+# The 21 lines of the shared history table. The first 11 names are the original Module 7 lines and must not change
+# (saved cases and filled templates match on the name). may_be_negative: a negative entry is normal for this line;
+# for every other line the app warns, because amounts are entered as positive numbers (design section 3).
+lines:
+  - {name: "Revenue", group: income}
+  - {name: "Gross profit", group: income, new: true}
+  - {name: "EBIT", group: income, may_be_negative: true}
+  - {name: "Depreciation & amortisation", group: income}
+  - {name: "Interest expense", group: income, new: true}
+  - {name: "Pre-tax income", group: income, may_be_negative: true, new: true}
+  - {name: "Income tax expense", group: income, may_be_negative: true, new: true}
+  - {name: "Net income", group: income, may_be_negative: true}
+  - {name: "Operating cash flow", group: cash_flow, may_be_negative: true}
+  - {name: "Capital expenditure", group: cash_flow}
+  - {name: "Dividends paid", group: cash_flow}
+  - {name: "Total assets", group: balance_sheet, new: true}
+  - {name: "Current assets", group: balance_sheet, new: true}
+  - {name: "Cash", group: balance_sheet}
+  - {name: "Trade receivables", group: balance_sheet, new: true}
+  - {name: "Inventory", group: balance_sheet, new: true}
+  - {name: "Current liabilities", group: balance_sheet, new: true}
+  - {name: "Trade payables", group: balance_sheet, new: true}
+  - {name: "Total debt", group: balance_sheet}
+  - {name: "Book value of equity", group: balance_sheet, may_be_negative: true}
+  - {name: "Shares outstanding", group: balance_sheet}
+
+# Trend words (FA6, neutral): "stable" when the change from the first to the last year calculated is within these
+# limits; otherwise "rising" or "falling".
+trend:
+  stable_percentage_points: 1.0      # for ratios shown as percentages (e.g. a margin moving 16.0% -> 16.8% is stable)
+  stable_relative_change: 0.05       # for all other ratios (e.g. a current ratio moving 1.60 -> 1.66 is stable)
+
+families:
+  - {id: growth, label: "Growth"}
+  - {id: margins, label: "Margins"}
+  - {id: returns, label: "Returns and DuPont"}
+  - {id: efficiency, label: "Efficiency"}
+  - {id: liquidity, label: "Liquidity"}
+  - {id: solvency, label: "Solvency"}
+  - {id: cash_flow, label: "Cash flow and earnings quality"}
+  - {id: payout, label: "Payout and sustainable growth"}
+
+# unit: pct (shown as %), times (x), days, money (in the table's own units)
+ratios:
+  # ---- growth
+  - id: revenue_growth
+    family: growth
+    label: "Revenue growth"
+    unit: pct
+    formula: "Revenue this year / revenue last year - 1"
+    meaning: "How fast sales grew in each year."
+  - id: revenue_cagr
+    family: growth
+    label: "Revenue growth, average a year (CAGR)"
+    unit: pct
+    formula: "(Last revenue / first revenue) ^ (1 / number of years between them) - 1"
+    meaning: "The steady yearly rate that links the first and last year entered."
+  - id: eps_growth
+    family: growth
+    label: "EPS growth"
+    unit: pct
+    formula: "EPS this year / EPS last year - 1, where EPS = net income / shares"
+    meaning: "Growth in earnings per share, so share issues and buybacks are taken into account."
+  - id: dps_growth
+    family: growth
+    label: "Dividend per share growth"
+    unit: pct
+    formula: "DPS this year / DPS last year - 1, where DPS = dividends paid / shares"
+    meaning: "Growth in the dividend each share received; compare with the growth rates in your DDM."
+  # ---- margins
+  - id: gross_margin
+    family: margins
+    label: "Gross margin"
+    unit: pct
+    formula: "Gross profit / revenue"
+    meaning: "What is left of each unit of sales after the direct cost of the goods or services sold."
+  - id: ebitda_margin
+    family: margins
+    label: "EBITDA margin"
+    unit: pct
+    formula: "(EBIT + depreciation & amortisation) / revenue"
+    meaning: "Operating profit before non-cash depreciation and amortisation."
+  - id: ebit_margin
+    family: margins
+    label: "EBIT margin"
+    unit: pct
+    formula: "EBIT / revenue"
+    meaning: "Operating profit per unit of sales."
+  - id: net_margin
+    family: margins
+    label: "Net margin"
+    unit: pct
+    formula: "Net income / revenue"
+    meaning: "Profit for shareholders per unit of sales (first DuPont factor)."
+  - id: effective_tax_rate
+    family: margins
+    label: "Effective tax rate"
+    unit: pct
+    formula: "Income tax expense / pre-tax income"
+    meaning: "Share of pre-tax profit paid as tax; unusual moves deserve a look at the tax note."
+  # ---- returns and DuPont
+  - id: roe
+    family: returns
+    label: "Return on equity (ROE)"
+    unit: pct
+    formula: "Net income / average book value of equity"
+    meaning: "Profit earned on shareholders' capital. Equals the product of the DuPont factors below."
+  - id: roa
+    family: returns
+    label: "Return on assets (ROA)"
+    unit: pct
+    formula: "Net income / average total assets"
+    meaning: "Profit earned on everything the company owns."
+  - id: tax_burden
+    family: returns
+    label: "Tax burden (DuPont)"
+    unit: times
+    formula: "Net income / pre-tax income"
+    meaning: "Share of pre-tax profit kept after tax (5-step DuPont)."
+  - id: interest_burden
+    family: returns
+    label: "Interest burden (DuPont)"
+    unit: times
+    formula: "Pre-tax income / EBIT"
+    meaning: "Share of operating profit left after interest (5-step DuPont)."
+  - id: equity_multiplier
+    family: returns
+    label: "Equity multiplier (DuPont)"
+    unit: times
+    formula: "Average total assets / average book value of equity"
+    meaning: "Financial leverage: assets per unit of equity (3- and 5-step DuPont)."
+  # ---- efficiency
+  - id: asset_turnover
+    family: efficiency
+    label: "Asset turnover"
+    unit: times
+    formula: "Revenue / average total assets"
+    meaning: "Sales generated per unit of assets (DuPont factor)."
+  - id: dso
+    family: efficiency
+    label: "Days sales outstanding"
+    unit: days
+    formula: "Average trade receivables / revenue x 365"
+    meaning: "How long customers take to pay, on average."
+  - id: dio
+    family: efficiency
+    label: "Days inventory"
+    unit: days
+    formula: "Average inventory / cost of sales x 365, where cost of sales = revenue - gross profit"
+    meaning: "How long goods sit in stock before they are sold."
+  - id: dpo
+    family: efficiency
+    label: "Days payables"
+    unit: days
+    formula: "Average trade payables / cost of sales x 365"
+    meaning: "How long the company takes to pay its suppliers."
+  - id: cash_conversion_cycle
+    family: efficiency
+    label: "Cash conversion cycle"
+    unit: days
+    formula: "Days sales outstanding + days inventory - days payables"
+    meaning: "Days between paying suppliers and collecting cash from customers."
+  # ---- liquidity
+  - id: current_ratio
+    family: liquidity
+    label: "Current ratio"
+    unit: times
+    formula: "Current assets / current liabilities"
+    meaning: "Short-term assets available per unit of short-term obligations."
+  - id: quick_ratio
+    family: liquidity
+    label: "Quick ratio"
+    unit: times
+    formula: "(Cash + trade receivables) / current liabilities"
+    meaning: "As the current ratio, without inventory, which may be slow to turn into cash."
+  # ---- solvency
+  - id: debt_to_equity
+    family: solvency
+    label: "Debt / equity"
+    unit: times
+    formula: "Total debt / book value of equity (year end)"
+    meaning: "Borrowing per unit of shareholders' book capital."
+  - id: net_debt_to_ebitda
+    family: solvency
+    label: "Net debt / EBITDA"
+    unit: times
+    formula: "(Total debt - cash) / (EBIT + depreciation & amortisation)"
+    meaning: "Years of operating cash profit needed to repay net debt. Negative = more cash than debt."
+  - id: interest_coverage
+    family: solvency
+    label: "Interest coverage"
+    unit: times
+    formula: "EBIT / interest expense"
+    meaning: "How many times operating profit covers the interest bill."
+  # ---- cash flow and earnings quality
+  - id: ocf_to_net_income
+    family: cash_flow
+    label: "Operating cash flow / net income"
+    unit: times
+    formula: "Operating cash flow / net income"
+    meaning: "Below 1 for several years can point to accrual-driven earnings: see Module 5, check C1."
+  - id: free_cash_flow
+    family: cash_flow
+    label: "Free cash flow"
+    unit: money
+    formula: "Operating cash flow - capital expenditure"
+    meaning: "Cash left after keeping up and expanding the asset base (a simple measure, before debt flows)."
+  - id: fcf_to_net_income
+    family: cash_flow
+    label: "Free cash flow / net income"
+    unit: times
+    formula: "(Operating cash flow - capital expenditure) / net income"
+    meaning: "How much of reported profit is left as free cash."
+  - id: capex_to_da
+    family: cash_flow
+    label: "Capital expenditure / D&A"
+    unit: times
+    formula: "Capital expenditure / depreciation & amortisation"
+    meaning: "Above 1: investing more than the assets wear out (growth); well below 1 for long: under-investment."
+  - id: accrual_ratio
+    family: cash_flow
+    label: "Accrual ratio (simplified)"
+    unit: pct
+    formula: "(Net income - operating cash flow) / average total assets"
+    meaning: "Share of profit not backed by operating cash, scaled by assets. Simplified: the curriculum uses net operating assets."
+  # ---- payout and sustainable growth
+  - id: payout_ratio
+    family: payout
+    label: "Payout ratio"
+    unit: pct
+    formula: "Dividends paid / net income"
+    meaning: "Share of profit paid out as dividends."
+  - id: retention_ratio
+    family: payout
+    label: "Retention ratio (b)"
+    unit: pct
+    formula: "1 - payout ratio"
+    meaning: "Share of profit kept in the business."
+  - id: sustainable_growth
+    family: payout
+    label: "Sustainable growth (g = b x ROE)"
+    unit: pct
+    formula: "Retention ratio x ROE"
+    meaning: "Growth the company can fund from retained profit at its current ROE and leverage. Compare with your DDM growth rates."

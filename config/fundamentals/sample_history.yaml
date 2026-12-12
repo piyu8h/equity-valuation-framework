@@ -1,0 +1,29 @@
+# FICTIONAL practice figures for the fundamental-analysis page. Every number is invented for teaching.
+# Same invented company as the Module 10 practice transcript (config/nlp/sample_transcript.txt).
+# The Y-1 and Y0 columns are the worked example in docs/11_fundamental_analysis_design.md, section 5;
+# tests/test_fundamentals.py checks the page reproduces it.
+title: "Kestrel Ridge Industrial Corp. (FICTIONAL)"
+units: "USD millions"
+#                                Y-4     Y-3     Y-2     Y-1     Y0
+lines:
+  Revenue:                     [3600,   3820,   4150,   4440,   4810]
+  Gross profit:                [1180,   1270,   1400,   1510,   1660]
+  EBIT:                        [ 520,    560,    640,    700,    790]
+  Depreciation & amortisation: [ 170,    180,    190,    200,    210]
+  Interest expense:            [  85,     82,     76,     70,     64]
+  Pre-tax income:              [ 435,    478,    564,    630,    726]
+  Income tax expense:          [ 100,    110,    130,    145,    167]
+  Net income:                  [ 335,    368,    434,    485,    559]
+  Operating cash flow:         [ 380,    400,    470,    530,    610]
+  Capital expenditure:         [ 230,    250,    270,    290,    300]
+  Dividends paid:              [ 150,    160,    172,    190,    210]
+  Total assets:                [4500,   4700,   4950,   5200,   5500]
+  Current assets:              [1500,   1580,   1680,   1800,   1900]
+  Cash:                        [ 300,    320,    360,    390,    420]
+  Trade receivables:           [ 600,    630,    670,    700,    740]
+  Inventory:                   [ 540,    560,    600,    620,    650]
+  Current liabilities:         [1000,   1040,   1100,   1120,   1150]
+  Trade payables:              [ 380,    395,    415,    430,    450]
+  Total debt:                  [1800,   1750,   1650,   1500,   1300]
+  Book value of equity:        [1950,   2100,   2300,   2500,   2750]
+  Shares outstanding:          [ 100,    100,    100,    100,    100]

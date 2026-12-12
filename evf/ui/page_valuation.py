@@ -12,11 +12,12 @@ from evf.config_loader import ReadingPack
 from evf.interview import flow
 from evf.session.state import CaseState
 from evf.ui.common import as_float, clean_value, go, money, prov_badge, replace_table, table_editor, typed_frame, wkey
+from evf.fundamentals.ratios import load_settings, module7_summary, with_all_lines
 from evf.ui.pages_interview import module_header
 
-HIST_ITEMS = ["Revenue", "EBIT", "Net income", "Depreciation & amortisation", "Capital expenditure",
-              "Operating cash flow", "Dividends paid", "Total debt", "Cash", "Book value of equity", "Shares outstanding"]
-HIST_YEARS = ["Y-4", "Y-3", "Y-2", "Y-1", "Y0 (latest)"]
+# The shared history table (Module 7 and page 11): lines and years come from config/fundamentals/ratios.yaml.
+HIST_ITEMS = list(load_settings().lines)
+HIST_YEARS = list(load_settings().years)
 
 EXPLAIN = {
     "ddm": "This is the present value of the dividends you expect a minority shareholder to receive, discounted at the "
@@ -188,15 +189,20 @@ def _template_bytes() -> bytes:
             xw, sheet_name="Historical", index=False)
         pd.DataFrame({"Company": [None] * 5, "Multiple": [None] * 5}).to_excel(xw, sheet_name="Comparables", index=False)
         pd.DataFrame({"Instructions": [
-            "Fill in the 'Historical' sheet (amounts in your reporting currency, consistent units).",
+            "Fill in the 'Historical' sheet (amounts in your reporting currency, consistent units). Leave a cell "
+            "blank if you do not have the figure: it is never estimated.",
+            "Enter every amount as a positive number, including capital expenditure, dividends and interest. Only "
+            "EBIT, pre-tax income, income tax, net income, operating cash flow and book equity may be negative.",
             "Optionally list peer multiples in the 'Comparables' sheet (one multiple type at a time).",
             "Upload the file in Module 7. Values are tagged 'External source' - add the source in the Note column after upload.",
             "Nothing is stored on any server; the file is read in memory only."]}).to_excel(xw, sheet_name="Read me", index=False)
     return buf.getvalue()
 
 
-def historical_panel(c: CaseState):
-    with st.expander("Historical financial data (optional; upload or type)", icon=":material/table_chart:"):
+def historical_panel(c: CaseState, expanded: bool = False, summary: bool = True):
+    """The shared history table (Module 7 and page 11): template, upload, editable table."""
+    with st.expander("Historical financial data (optional; upload or type)", icon=":material/table_chart:",
+                     expanded=expanded):
         st.download_button("Download the Excel input template", _template_bytes(), "EVF_input_template.xlsx",
                            key=wkey(c, "tpl"), icon=":material/download:")
         up = st.file_uploader("Upload a completed template (.xlsx)", type=["xlsx"], key=wkey(c, "upload_hist"))
@@ -221,36 +227,18 @@ def historical_panel(c: CaseState):
                 st.rerun()
             except Exception as exc:  # noqa: BLE001 - show any parsing problem to the user
                 st.error(f"Could not read this file: {exc}")
-        rows = c.historicals or [{"Line item": i} for i in HIST_ITEMS]
+        st.caption("Enter amounts as positive numbers (capital expenditure, dividends and interest too). Blank = not "
+                   "available; nothing is estimated. The same table feeds page 11, Fundamental analysis.")
+        rows = with_all_lines(c.historicals)
         c.historicals = table_editor(c, "historicals", [("Line item", "text")] + [(y, "money") for y in HIST_YEARS], rows)
-        ratios = historical_ratios(c.historicals)
+        ratios = module7_summary(c.historicals) if summary else []
         if ratios:
             st.markdown("**Calculated ratios** " + prov_badge("Calculated"))
             st.dataframe(pd.DataFrame(ratios, columns=["Ratio", "Value", "Meaning"]), hide_index=True)
-
-
-def historical_ratios(rows: list[dict]) -> list:
-    def series(name):
-        for r in rows:
-            if (r.get("Line item") or "").lower() == name.lower():
-                return [r.get(y) for y in HIST_YEARS]
-        return []
-    out = []
-    rev = series("Revenue")
-    vals = [v for v in rev if isinstance(v, (int, float))]
-    if len(vals) >= 2 and vals[0] > 0 and vals[-1] > 0:
-        cagr = (vals[-1] / vals[0]) ** (1 / (len(vals) - 1)) - 1
-        out.append(("Revenue growth (CAGR)", f"{cagr:.1%}", "Average annual growth over the years entered"))
-    ebit = series("EBIT")
-    if rev and ebit and isinstance(rev[-1], (int, float)) and isinstance(ebit[-1], (int, float)) and rev[-1]:
-        out.append(("EBIT margin (latest)", f"{ebit[-1] / rev[-1]:.1%}", "Operating profit per unit of revenue"))
-    ni, cfo = series("Net income"), series("Operating cash flow")
-    pairs = [(a, b) for a, b in zip(ni, cfo) if isinstance(a, (int, float)) and isinstance(b, (int, float)) and a]
-    if pairs:
-        ratio = sum(b for _, b in pairs) / sum(a for a, _ in pairs)
-        out.append(("Operating cash flow / net income", f"{ratio:.2f}",
-                    "Below 1 for several years can signal accrual-driven earnings (Module 5, check C1)"))
-    return out
+            if st.button("See all 32 ratios: 11. Fundamental analysis", key=wkey(c, "to_m11"),
+                         icon=":material/arrow_forward:"):
+                go("m11")
+                st.rerun()
 
 
 def adjustments_panel(c: CaseState):

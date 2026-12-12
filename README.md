@@ -39,6 +39,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 8. Interpretation | 5. Apply the conclusions | Football-field chart, sensitivity grid and tornado, mispricing, reading the market. Values are never averaged automatically. |
 | 9. Research report | 5 | 14 sections, each item labelled Fact, Estimate, Assumption or Analyst judgement. Download as PDF, Excel or Markdown. |
 | 10. Management confidence | Supplementary (not Reading 17) | Paste or upload (.txt/.pdf) an earnings-call transcript. Scores how confident management's **language** is in the prepared remarks and in each Q&A answer, with every scoring word highlighted. Never changes the valuation; adds an appendix to the report when used. A fictional practice transcript is included. |
+| 11. Fundamental analysis | Supplementary (wider CFA) | 32 ratios in eight families from the company's own figures (shared with Module 7's history table), with trends, a DuPont breakdown, a check of your Module 7 growth and ROE assumptions against the history, and links to the Module 5 checklist. Never changes the valuation. Fictional practice figures included. |
 
 **Tips**
 - **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
@@ -59,10 +60,10 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **98 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **148 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
-   reset, save/load, report appendix).
+   reset, save/load, report appendix), and fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11).
 2. **The five Stage 5 scenarios**, run through the app one after another with **New analysis + confirmation** between
    each (130 checks). The results are rewritten to `docs/05_scenario_test_results.md`.
 
@@ -78,6 +79,7 @@ All wording, questions and rules live in plain-text YAML files in `config/readin
 | `rules.yaml` | The method engine: each rule's condition, effect (-2 to +3 or BLOCK), reason and source, plus the thresholds |
 | `content.yaml` | Concept explanations, checklist items, method descriptions, the welcome panel |
 | `examples.yaml` | The five practice cases |
+| `../fundamentals/ratios.yaml` | Fundamental ratios: the history table's lines, ratio labels, formulas and meanings, trend limits |
 | `../nlp/confidence.yaml` | Management-confidence model: hedge, booster and non-answer word lists, weights, bands, transcript hints |
 
 Open them in Notepad. **Indentation matters**, so copy the layout of a neighbouring entry. After any change, run
@@ -103,6 +105,7 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/08_use_case_audit_results.md` | Audit: generated check-by-check results |
 | `docs/09_management_confidence_design.md` | Management-confidence model (supplementary): design, rules, decisions N1-N7 |
 | `docs/10_confidence_model_results.md` | Management-confidence model: generated results (re-run with `run_confidence_check.bat`) |
+| `docs/11_fundamental_analysis_design.md` | Fundamental-analysis page (supplementary): design, decisions FA1-FA8 (approved), build notes |
 
 ## 8. Troubleshooting
 
