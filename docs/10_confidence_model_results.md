@@ -1,6 +1,6 @@
 # Management confidence model: Stage S2 results
 
-Generated 2026-12-12 02:05 by `tools/run_confidence_check.py` (double-click `run_confidence_check.bat`). Do not edit by hand. Design: [09_management_confidence_design.md](09_management_confidence_design.md).
+Generated 2026-12-12 10:49 by `tools/run_confidence_check.py` (double-click `run_confidence_check.bat`). Do not edit by hand. Design: [09_management_confidence_design.md](09_management_confidence_design.md).
 
 All text below is **fictional**. The scores describe language only: how certain, specific and direct the words are, never intent or honesty.
 
@@ -87,7 +87,7 @@ The answers and labels were written before the model was first run ([tests/confi
 - Gap (Q&A minus remarks): **-40.3** points.
 - Answers to revisit: Q3, Q4.
 - Answer 5 is too short to score.
-- 1 paragraph was of legal boilerplate (safe-harbour / non-GAAP) left out and not scored.
+- 1 paragraph of legal boilerplate (safe-harbour / non-GAAP) was left out and not scored.
 
 | Q | Analyst | Answered by | Words | Index | Band | C1 | C2 | C3 | C4 | Key words used |
 |---|---|---|---|---|---|---|---|---|---|---|

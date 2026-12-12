@@ -235,6 +235,6 @@ def analyse_call(call: Call, cfg: ConfidenceConfig | None = None, revisit_count:
                      f"Answers {', '.join(map(str, short))} are too short to score.")
     if call.boilerplate:
         n = len(call.boilerplate)
-        notes.append(f"{n} paragraph{' was' if n == 1 else 's were'} of legal boilerplate (safe-harbour / non-GAAP) "
-                     "left out and not scored.")
+        notes.append(f"{n} paragraph{'' if n == 1 else 's'} of legal boilerplate (safe-harbour / non-GAAP) "
+                     f"{'was' if n == 1 else 'were'} left out and not scored.")
     return CallResult(remarks, answers, qa_index, gap, revisit, notes)
