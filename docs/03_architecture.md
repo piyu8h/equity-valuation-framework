@@ -80,3 +80,29 @@ Engine results, calculator results, sensitivity and the report are recomputed fr
 | Setup, start and test files | `setup_windows.bat`, `run_app.bat`, `run_tests.bat`, `requirements*.txt`, `.streamlit/config.toml` | Stage 7: install and run without programming |
 
 No architectural change was needed in Stages 5-7.
+
+## 5. Addition: management-confidence model (supplementary, from 2026-12-11)
+
+A new non-UI package, built under the same dependency rule: no Streamlit inside, so it is tested without a browser.
+Design and decisions N1-N7: `docs/09_management_confidence_design.md`.
+
+```
+evf/nlp/
+      settings.py      loads config/nlp/confidence.yaml (word lists, weights, bands, transcript hints)
+      text.py          words, contractions, light stemming, longest-phrase matching
+      transcript.py    .txt/.pdf/pasted text -> speakers + roles (with reasons) -> remarks, Q&A pairs, boilerplate
+      confidence.py    C1-C4 and the 0-100 index per answer; call summary (remarks, Q&A mean, gap, answers to revisit)
+config/nlp/
+      confidence.yaml        everything the model uses, editable in Notepad
+      sample_transcript.txt  fictional practice earnings call
+```
+- **Two-step reading** (`parse_transcript`, then `build_call(parsed, roles)`) lets the screen show detected roles
+  and rebuild the call after the user corrects them (N3).
+- **Nothing is fetched, stored or invented:** every remark and answer is a slice of the text the user supplied.
+- **One new library:** `pypdf` (pure Python) to read PDF transcripts (N2).
+- **Stage S3 connected it to the app:** `evf/ui/page_confidence.py` (Module 10, under *Supplementary* in the sidebar,
+  outside the Reading 17 modules list so the tested flow is untouched); `CaseState.transcript` holds only what the
+  user supplied (text, source, label, role choices); `evf/nlp/case_link.py` recomputes the results for the screen, the
+  report appendix (section 15) and two Excel sheets. New analysis erases it like everything else.
+- **Room for the next page:** the *Supplementary* group in the sidebar is where the planned fundamental-analysis page
+  (stage FA) will go, without changing the Reading 17 modules.

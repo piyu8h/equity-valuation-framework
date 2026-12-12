@@ -1,0 +1,217 @@
+# Management confidence model (Module 10, CFA supplementary). Design: docs/09_management_confidence_design.md
+#
+# Everything the model uses is in this file: word lists, weights, bands and the hints used to read transcripts.
+# You can edit it with any text editor (Notepad works). Keep the indentation, and run run_tests.bat afterwards.
+#
+# Writing entries:
+#   - lower case; a phrase is several words separated by spaces ("too early to say").
+#   - contractions may be written either way: "don't" and "do not" are treated alike.
+#   - when phrases overlap, the longest one wins, and each word is counted only once.
+#   - order of precedence: non-answer phrases, then hedges and boosters.
+#
+# The word lists were written for this app (decision N6). They follow the categories used in published research on
+# hedging and certainty in language (hedges, boosters, uncertainty words); no third-party dictionary is copied.
+
+version: 1
+
+# ---------------- scoring (section 5 of the design) ----------------
+# These are STARTING VALUES chosen for clarity, NOT estimated from data. The app says so on screen.
+weights:
+  base: 50                   # every scored answer starts here
+  certainty_multiplier: 3    # C1 = 3 x (boosters per 100 words - hedges per 100 words)
+  certainty_cap: 20          #      kept between -20 and +20
+  specificity_multiplier: 4  # C2 = 4 x (figures and periods per 100 words)
+  specificity_cap: 15        #      kept between 0 and +15
+  responsiveness_scale: 20   # C3 = 20 x (share of the question's key words used in the answer) - 10
+  responsiveness_offset: 10
+  nonanswer_points: 15       # C4 = -15 for each non-answer phrase
+  nonanswer_cap: 30          #      at most -30
+min_words: 15                # shorter answers are listed as "too short to score"
+negation_window: 3           # a negator up to 3 words before a booster turns it into a hedge ("not confident")
+
+bands:                       # reading the 0-100 index
+  - {min: 70, id: confident, label: "Confident language"}
+  - {min: 40, id: mixed, label: "Mixed"}
+  - {min: 0, id: cautious, label: "Cautious or indirect language"}
+
+# ---------------- word lists ----------------
+hedges:   # lower confidence: tentative, approximate or uncertain wording
+  - may
+  - might
+  - could
+  - would
+  - possibly
+  - possible
+  - perhaps
+  - maybe
+  - probably
+  - likely
+  - unlikely
+  - think
+  - believe
+  - feel
+  - guess
+  - suppose
+  - hope
+  - hopefully
+  - approximately
+  - roughly
+  - somewhat
+  - fairly
+  - seem
+  - seems
+  - appear
+  - appears
+  - uncertain
+  - uncertainty
+  - unclear
+  - unsure
+  - depends
+  - depending
+  - tentative
+  - tentatively
+  - potentially
+  - try
+  - trying
+  - assuming
+  - sort of
+  - kind of
+  - a bit
+  - a little
+  - more or less
+  - to some extent
+  - it depends
+  - hard to say
+  - difficult to say
+  - hard to predict
+  - difficult to predict
+  - hard to tell
+  - remains to be seen
+  - we will see
+  - we'll see
+  - wait and see
+  - see how things develop
+  - see how it plays out
+  - if and when
+  - not sure
+  - not certain
+  - not clear
+
+boosters:   # raise confidence: certain, committed or already-achieved wording
+  - will
+  - definitely
+  - clearly
+  - certainly
+  - confident
+  - committed
+  - commit
+  - already
+  - on track
+  - firmly
+  - sure
+  - absolutely
+  - undoubtedly
+  - no doubt
+  - without doubt
+  - strongly
+  - fully
+  - determined
+  - delivered
+  - achieved
+  - ahead of plan
+  - ahead of schedule
+  - well positioned
+  - conviction
+  - guarantee
+
+nonanswers:   # phrases that decline, defer or redirect the question
+  - too early to say
+  - early to say
+  - too early to tell
+  - premature to
+  - we don't comment
+  - we do not comment on
+  - not going to comment
+  - won't comment
+  - no comment
+  - we don't give guidance
+  - we don't provide guidance
+  - we do not guide
+  - don't break out
+  - don't break that out
+  - not going to break out
+  - get back to you
+  - take that offline
+  - follow up offline
+  - as i said earlier
+  - as i mentioned earlier
+  - as we said earlier
+  - as we mentioned earlier
+  - i'd rather not
+  - not in a position to
+  - not something we disclose
+  - can't get into
+  - won't get into
+
+negators: [not, no, never, hardly, without, nor, neither]
+
+# Specificity (C2): a run of figure words counts once ("6%", "1.2 billion", "200 basis points").
+# A run counts when it holds a word with a digit (6%, 2027, Q3, $1.2) or a number word; unit words only join a run.
+figure_number_words: [two, three, four, five, six, seven, eight, nine, ten, eleven, twelve, fifteen, twenty, thirty,
+                      forty, fifty, sixty, seventy, eighty, ninety, half, double, triple]
+figure_unit_words: [percent, per, cent, million, millions, billion, billions, thousand, hundred, basis, points, bps,
+                    times, x]
+# Periods also count as specific (one each). "may" is left out of the months on purpose: it is usually a hedge.
+period_phrases: [next quarter, this quarter, last quarter, prior quarter, next year, this year, last year, prior year,
+                 first quarter, second quarter, third quarter, fourth quarter, first half, second half, next month,
+                 year to date, full year]
+months: [january, february, march, april, june, july, august, september, october, november, december]
+# ...but "may" IS read as the month (a period, not a hedge) right after one of these words or next to a number:
+# "in May", "the 15th of May", "May 15". Added after the first test run (labelled item C08), see the results file.
+may_as_month_after: [in, of, since, until, till, by, early, mid, late, end, from, through, during, before, after]
+
+# Responsiveness (C3): the question's key words are its words of 3+ letters that are not in this list.
+stopwords: [the, and, for, are, but, not, you, your, yours, all, any, can, had, her, was, one, our, ours, out, has, have,
+            him, his, how, its, may, new, now, see, two, way, who, did, get, got, let, say, she, too, use, that,
+            this, with, from, they, them, their, there, then, than, what, when, where, which, while, will, would,
+            could, should, about, into, just, also, some, more, most, much, many, very, been, being, were, here,
+            does, doing, done, each, other, such, only, over, same, those, these, both, again, further, once, why,
+            yes, yeah, okay, well, thanks, thank, great, good, morning, afternoon, evening, hello, guys, question,
+            congratulations, congrats, nice, taking, take, hey, everyone, team,
+            questions, quick, follow, wondering, wonder, curious, could, maybe, like, know, think, talk, little,
+            bit, color, comment, comments, give, sense, help, understand, kind, sort, maybe, really, actually,
+            perhaps, going, want, wanted, just, i'm, we're, you're, it's, that's, there's, what's, can't, don't,
+            didn't, doesn't, isn't, aren't, won't, i've, we've, you've, i'd, we'd, you'd, i'll, we'll, you'll]
+
+# ---------------- reading the transcript ----------------
+boilerplate:   # a paragraph with at least min_hits of these phrases is legal boilerplate: excluded, never scored
+  min_hits: 2
+  markers: [forward-looking statements, forward-looking statement, safe harbor, safe harbour, risks and uncertainties,
+            differ materially, actual results may differ, private securities litigation reform act, undertake no obligation,
+            no obligation to update, risk factors, non-gaap, reconciliation]
+
+roles:
+  operator_names: [operator, moderator, conference operator, coordinator]
+  analyst_names: [analyst, unidentified analyst, unknown analyst, unidentified participant]
+  management_names: [executive, unidentified company representative, company representative, management]
+  # Checked in this order: a strong management title wins; then analyst words; then weaker management titles.
+  # ("Vice President, Equity Research" is an analyst; "President and CEO" is management.)
+  management_strong: [chief, ceo, cfo, coo, cto, cio, officer, chairman, chairwoman, founder, investor relations,
+                      treasurer, controller]
+  analyst_keywords: [analyst, research, securities, capital, bank, partners, "& co", llc, investments, advisors,
+                     advisers, asset management, equities, markets, brokerage, sell-side, buy-side, fund]
+  management_weak: [president, director, vice president, svp, evp, head of, general manager, managing director,
+                    executive, chair]
+
+headings:
+  remarks: [presentation, prepared remarks, prepared statements, management discussion, opening remarks]
+  qa: [question-and-answer session, question and answer session, questions and answers, q&a, q&a session,
+       question-and-answer]
+  participants_management: [corporate participants, company participants, executives, company representatives,
+                            management participants]
+  participants_analyst: [conference call participants, analysts, other participants, call participants analysts]
+  participants_any: [call participants, participants]
+
+# The operator's words that start the Q&A and introduce each analyst
+qa_start_phrases: [question-and-answer, question and answer, open the line for questions, open the call for questions,
+                   open it up for questions, first question, begin the q&a, take questions]

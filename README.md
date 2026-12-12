@@ -38,6 +38,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 7. Valuation execution | 2 + 4. Forecast and value | Calculators for DDM, FCFE, FCFF, residual income, multiples, asset-based, sum-of-the-parts and liquidation. Every input is tagged with its source. |
 | 8. Interpretation | 5. Apply the conclusions | Football-field chart, sensitivity grid and tornado, mispricing, reading the market. Values are never averaged automatically. |
 | 9. Research report | 5 | 14 sections, each item labelled Fact, Estimate, Assumption or Analyst judgement. Download as PDF, Excel or Markdown. |
+| 10. Management confidence | Supplementary (not Reading 17) | Paste or upload (.txt/.pdf) an earnings-call transcript. Scores how confident management's **language** is in the prepared remarks and in each Q&A answer, with every scoring word highlighted. Never changes the valuation; adds an appendix to the report when used. A fictional practice transcript is included. |
 
 **Tips**
 - **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
@@ -58,8 +59,10 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **47 unit tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`, reset and
-   isolation, save/load, exports, and every screen for every practice case.
+1. **98 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+   reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
+   management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
+   reset, save/load, report appendix).
 2. **The five Stage 5 scenarios**, run through the app one after another with **New analysis + confirmation** between
    each (130 checks). The results are rewritten to `docs/05_scenario_test_results.md`.
 
@@ -75,6 +78,7 @@ All wording, questions and rules live in plain-text YAML files in `config/readin
 | `rules.yaml` | The method engine: each rule's condition, effect (-2 to +3 or BLOCK), reason and source, plus the thresholds |
 | `content.yaml` | Concept explanations, checklist items, method descriptions, the welcome panel |
 | `examples.yaml` | The five practice cases |
+| `../nlp/confidence.yaml` | Management-confidence model: hedge, booster and non-answer word lists, weights, bands, transcript hints |
 
 Open them in Notepad. **Indentation matters**, so copy the layout of a neighbouring entry. After any change, run
 `run_tests.bat`. If an edit breaks the format, the tests fail straight away and name the file and line.
@@ -97,6 +101,8 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/07_deployment.md` | Stage 7: online deployment |
 | `docs/08_use_case_audit.md` | Audit of ten further use cases: findings and status (re-run with `run_use_case_audit.bat`) |
 | `docs/08_use_case_audit_results.md` | Audit: generated check-by-check results |
+| `docs/09_management_confidence_design.md` | Management-confidence model (supplementary): design, rules, decisions N1-N7 |
+| `docs/10_confidence_model_results.md` | Management-confidence model: generated results (re-run with `run_confidence_check.bat`) |
 
 ## 8. Troubleshooting
 

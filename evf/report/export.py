@@ -1,4 +1,4 @@
-﻿"""PDF and Excel export, built entirely in memory (no temporary files: FR-R.5)."""
+"""PDF and Excel export, built entirely in memory (no temporary files: FR-R.5)."""
 from __future__ import annotations
 
 import io
@@ -12,12 +12,14 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
+from evf.nlp.case_link import LIMITS, analyse_transcript
+from evf.nlp.transcript import ROLE_LABELS
 from evf.report.builder import Report, _inputs
 from evf.session.state import CaseState
 
-_REPL = {"âˆ’": "-", "â€“": "-", "â€”": "-", "â€˜": "'", "â€™": "'", "â€œ": '"', "â€": '"',
-         "â†’": "->", "â‰¤": "<=", "â‰¥": ">=", "â‰ ": "!=", "Ã—": "x", "Î£": "Sum",
-         "â€¦": "...", "â€¢": "-", "Â ": " "}
+_REPL = {"\u2212": "-", "\u2013": "-", "\u2014": "-", "\u2018": "'", "\u2019": "'", "\u201c": '"', "\u201d": '"',
+         "\u2192": "->", "\u2264": "<=", "\u2265": ">=", "\u2260": "!=", "\u00d7": "x", "\u03a3": "Sum",
+         "\u2026": "...", "\u2022": "-", "\u00a0": " ", "\u00b1": "+/-"}  # fonts in the PDF are Latin-1 only
 
 
 def _latin1(text) -> str:
@@ -172,4 +174,34 @@ def to_excel(pack: ReadingPack, case: CaseState, an: CaseAnalysis, rep: Report) 
         pd.DataFrame(ind, columns=["Force", "Rating", "Evidence"]).to_excel(xw, sheet_name="Industry", index=False)
         pd.DataFrame([[u["label"], u["status"], u["module"], u["critical"]] for u in an.unresolved],
                      columns=["Item", "Status", "Module", "Critical"]).to_excel(xw, sheet_name="Unresolved", index=False)
+        _confidence_sheets(case, xw)
     return buf.getvalue()
+
+
+def _confidence_sheets(case: CaseState, xw):
+    """Module 10 (supplementary): only when a transcript was analysed."""
+    ta = analyse_transcript(case.transcript)
+    if ta is None:
+        return
+    r, t = ta.result, case.transcript
+    rm = r.remarks
+    summary = [("Transcript", t.get("label") or ""), ("Source", t.get("source") or ""),
+               ("Prepared and closing remarks index", round(rm.index, 1) if rm and rm.scored else None),
+               ("Q&A average index", None if r.qa_index is None else round(r.qa_index, 1)),
+               ("Scored answers", len(r.scored_answers)),
+               ("Gap (Q&A minus remarks)", None if r.gap is None else round(r.gap, 1))]
+    summary += [(f"Role: {n}", ROLE_LABELS[v]) for n, v in ta.roles.items()]
+    summary += [("Note", n) for n in r.notes] + [("Limit", x.replace("**", "")) for x in LIMITS]
+    pd.DataFrame(summary, columns=["Item", "Value"]).to_excel(xw, sheet_name="Confidence summary", index=False)
+    rows = []
+    for a in r.answers:
+        s = a.score
+        rows.append([a.pair.number, a.pair.analyst, ", ".join(a.pair.answerers), s.words,
+                     None if s.index is None else round(s.index, 2), s.band_label or s.note, round(s.c1, 2),
+                     round(s.c2, 2), None if s.c3 is None else round(s.c3, 2), round(s.c4, 2), s.boosters, s.hedges,
+                     s.nonanswers, s.figures, f"{len(s.keys_used)} of {len(s.key_words)}",
+                     "; ".join(f"{m.category}: {m.text}" for m in s.matches), a.pair.question, a.pair.answer])
+    pd.DataFrame(rows, columns=["Q", "Analyst", "Answered by", "Words", "Index", "Band", "C1 certainty",
+                                "C2 specificity", "C3 responsiveness", "C4 non-answers", "Boosters", "Hedges",
+                                "Non-answers", "Figures", "Key words used", "Words found", "Question", "Answer"]
+                 ).to_excel(xw, sheet_name="Confidence answers", index=False)

@@ -33,11 +33,14 @@ class CaseState:
     adjustments: dict = field(default_factory=dict)
     interpretation: dict = field(default_factory=dict)
     report: dict = field(default_factory=dict)
+    # Module 10 (supplementary): {"text", "source", "label", "roles": {speaker: role}}. Results are recomputed from
+    # these, never stored. Held only in this session; New analysis erases it; included in a saved case file.
+    transcript: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
-                    or self.adjustments or self.interpretation or self.report)
+                    or self.adjustments or self.interpretation or self.report or self.transcript)
 
     @property
     def company_name(self) -> str:

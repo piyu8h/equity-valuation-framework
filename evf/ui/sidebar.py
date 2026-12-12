@@ -57,7 +57,7 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
             st.rerun()
     else:
         sb.warning(f"Erase **all** data for **{c.company_name or 'the current case'}** (answers, assumptions, inputs, "
-                   "results, report and uploaded files) and start a new analysis? This cannot be undone unless you saved the case.")
+                   "results, report, transcript and uploaded files) and start a new analysis? This cannot be undone unless you saved the case.")
         sb.download_button("Save this case first (optional)", save_case_bytes(c), f"EVF_case_{c.case_id}.json",
                            "application/json", key="btn_save_before_reset", icon=":material/save:", width="stretch")
         a, b = sb.columns(2)
@@ -82,6 +82,12 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                      type="primary" if c.nav.get("module") == m["id"] else "secondary"):
             go(m["id"])
             st.rerun()
+    sb.caption("Supplementary (not part of Reading 17; never changes the valuation)")
+    m10_state = "complete" if (c.transcript.get("text") or "").strip() else "not_started"
+    if sb.button(f"{STATUS_ICON[m10_state]}  10. Management confidence", key=wkey(c, "nav", "m10"), width="stretch",
+                 type="primary" if c.nav.get("module") == "m10" else "secondary"):
+        go("m10")
+        st.rerun()
     sb.caption("○ not started · ◐ in progress · ● complete · ◑ has open items · ⚠ needs revisiting")
 
     # ---- Unresolved (FR-0.3)

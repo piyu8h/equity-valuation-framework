@@ -13,6 +13,8 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
+from evf.nlp.case_link import LIMITS, analyse_transcript
+from evf.nlp.confidence import language_notes
 from evf.session.state import CaseState
 
 FACT, ESTIMATE, ASSUMPTION, JUDGEMENT, NOTE = "Fact", "Estimate", "Assumption", "Analyst judgement", "Note"
@@ -258,8 +260,36 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
                "This report was produced with an educational tool. It is not investment advice."], NOTE)
     sections.append(s)
 
+    s = confidence_section(case)
+    if s:
+        sections.append(s)
+
     subtitle = f"Equity valuation report - prepared {date.today().isoformat()}"
     return Report(f"{name}", subtitle, bool(draft_reasons), draft_reasons, sections)
+
+
+def confidence_section(case: CaseState) -> Section | None:
+    """Appendix from Module 10 (supplementary). Only when a transcript was analysed; never affects any value."""
+    ta = analyse_transcript(case.transcript)
+    if ta is None:
+        return None
+    t, r = case.transcript, ta.result
+    s = Section(15, "Appendix: management language on the earnings call (supplementary)")
+    s.para(f"Transcript: {t.get('label') or 'no label'} ({t.get('source') or 'source not stated'}). Scores come from "
+           "a transparent word-and-rule model (Module 10) and describe language only. They are not part of the "
+           "Reading 17 valuation and do not change any value in this report.", NOTE)
+    rm = r.remarks
+    s.bullets([f"Prepared and closing remarks: {rm.index:.1f} ({rm.band_label})" if rm and rm.scored else
+               "Prepared and closing remarks: not scored",
+               f"Q&A, average of {len(r.scored_answers)} scored answers: "
+               + (f"{r.qa_index:.1f}" if r.qa_index is not None else "-"),
+               "Gap (Q&A minus remarks): " + (f"{r.gap:+.1f} points" if r.gap is not None else "-")], ESTIMATE)
+    s.table(["Q", "Analyst", "Answered by", "Index", "Band", "What drove it"],
+            [[a.pair.number, a.pair.analyst, ", ".join(a.pair.answerers) or "-",
+              "-" if a.score.index is None else f"{a.score.index:.1f}", a.score.band_label or "not scored",
+              "; ".join(language_notes(a.score))] for a in r.answers], ESTIMATE)
+    s.bullets([x.replace("**", "") for x in LIMITS], NOTE)
+    return s
 
 
 def _inputs(case, method_id):

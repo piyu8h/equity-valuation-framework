@@ -6,3 +6,5 @@ altair==6.4.0
 PyYAML==6.0.4
 openpyxl==3.1.5
 fpdf2==2.9.0
+# Reads earnings-call transcripts uploaded as PDF (Module 10, management confidence)
+pypdf==7.3.1
