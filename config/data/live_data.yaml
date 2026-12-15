@@ -1,0 +1,99 @@
+# Live company data (stage A2a, design: docs/18_a2_live_data_design.md). Read-only in A2a: nothing here enters a case.
+#
+# What you can change here safely: the check limits (section "checks"), the index used for beta, the bond-yield series
+# per currency, the risk-premium table and its date, the pauses between requests and how long fetched data is kept in
+# memory. The calculations are in evf/data/ and are tested. After any change, run run_tests.bat.
+#
+# Rules from the approved protocols (docs/17): sources are fetched side by side but one request at a time within each
+# source (P1); fetched data is kept in memory for your session only, never shared and never written to disk (P3);
+# checks flag, never correct (P8). A source that refuses or fails is shown as failed, with the reason: never filled in.
+
+version: 1
+
+# How the app introduces itself to the data sources. Honest by design: no disguise as a web browser, ever.
+user_agent: "EquityValuationFramework/1.0 (educational CFA valuation tool; github.com/piyu8h/equity-valuation-framework)"
+timeout_seconds: 30
+pause_seconds: 0.5             # between two requests to the same source
+keep_minutes: 60               # fetched data is reused for this long in your session, then fetched again
+
+# Market index for the beta regression, by the ticker's exchange suffix, then by country. No match: beta not calculated.
+beta:
+  weeks: 260                   # 5 years of weekly returns
+  short_weeks: 104             # 2 years, shown for comparison
+  blume_weight: 0.67           # adjusted beta = 0.67 x raw + 0.33 (Blume adjustment, towards 1)
+  index_by_suffix: {".NS": "^NSEI", ".BO": "^BSESN"}
+  index_by_country: {"India": "^NSEI", "United States": "^GSPC"}
+  index_names: {"^NSEI": "Nifty 50", "^BSESN": "BSE Sensex", "^GSPC": "S&P 500"}
+
+# 10-year government bond yield for the share-price currency, from FRED (no key needed).
+bond_yields:
+  USD: {series: DGS10, label: "US 10-year Treasury yield (daily)"}
+  INR: {series: INDIRLTLT01STM, label: "India 10-year government bond yield (monthly, OECD)"}
+  EUR: {series: IRLTLT01DEM156N, label: "Germany 10-year government bond yield (monthly, OECD)"}
+  GBP: {series: IRLTLT01GBM156N, label: "UK 10-year government bond yield (monthly, OECD)"}
+  JPY: {series: IRLTLT01JPM156N, label: "Japan 10-year government bond yield (monthly, OECD)"}
+  CAD: {series: IRLTLT01CAM156N, label: "Canada 10-year government bond yield (monthly, OECD)"}
+  AUD: {series: IRLTLT01AUM156N, label: "Australia 10-year government bond yield (monthly, OECD)"}
+  CHF: {series: IRLTLT01CHM156N, label: "Switzerland 10-year government bond yield (monthly, OECD)"}
+
+# Equity risk premium by country: Damodaran's annual table, stored here with its date rather than fetched each time
+# (decision D7 of doc 18). Percent as written. default_spread: the country's sovereign default spread, taken off the
+# local bond yield so country risk is not counted twice (it is already inside the total ERP). Not listed: no proposal.
+risk_premiums:
+  source: "Aswath Damodaran, Country Default Spreads and Risk Premiums"
+  link: "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/ctryprem.html"
+  as_of: "2026-01-05"
+  countries:
+    India: {erp: 7.08, default_spread: 1.87, rating: "Baa3"}
+    United States: {erp: 4.46, default_spread: 0.23, rating: "Aa1"}
+
+# Yahoo statement rows used for each line of the page 11 history table, in order of preference. sign -1: Yahoo reports
+# an outflow as a negative number, the table wants it positive. Values are shown in millions of the statement currency.
+lines:
+  "Revenue": [{row: "Operating Revenue"}, {row: "Total Revenue"}]
+  "Gross profit": [{row: "Gross Profit"}]
+  "EBIT": [{row: "Operating Income"}]          # not Yahoo's "EBIT", which adds non-operating income (audit finding 5)
+  "Depreciation & amortisation": [{row: "Reconciled Depreciation"}, {row: "Depreciation And Amortization"}]
+  "Interest expense": [{row: "Interest Expense"}]
+  "Pre-tax income": [{row: "Pretax Income"}]
+  "Income tax expense": [{row: "Tax Provision"}]
+  "Net income": [{row: "Net Income Common Stockholders"}, {row: "Net Income"}]
+  "Operating cash flow": [{row: "Operating Cash Flow"}]
+  "Capital expenditure": [{row: "Capital Expenditure", sign: -1}]
+  "Dividends paid": [{row: "Cash Dividends Paid", sign: -1}, {row: "Common Stock Dividend Paid", sign: -1}]
+  "Total assets": [{row: "Total Assets"}]
+  "Current assets": [{row: "Current Assets"}]
+  "Cash": [{row: "Cash Cash Equivalents And Short Term Investments"}, {row: "Cash And Cash Equivalents"}]
+  "Trade receivables": [{row: "Accounts Receivable"}]
+  "Inventory": [{row: "Inventory"}]
+  "Current liabilities": [{row: "Current Liabilities"}]
+  "Trade payables": [{row: "Accounts Payable"}]
+  "Total debt": [{row: "Total Debt"}]
+  "Book value of equity": [{row: "Common Stock Equity"}, {row: "Stockholders Equity"}]
+  "Shares outstanding": [{row: "Ordinary Shares Number"}, {row: "Share Issued"}]
+buybacks_row: {row: "Repurchase Of Capital Stock", sign: -1}
+yahoo_ebit_row: "EBIT"
+
+# The ten checks C1-C10 (design section 5). They flag; they never change a number.
+# Yahoo refuses its company-summary figures (its own beta, book value per share, trailing dividend, sector) to a
+# client that names itself honestly, and the app does not get around a refusal. So C2, C3, C4 and C10 compare the
+# app's own figures with other evidence in the fetched data instead (docs/18, section 11).
+checks:
+  beta_standard_errors: 2.0        # C2: 5-year and 2-year betas further apart than this many standard errors
+  beta_floor: 0.2                  # C2: ... or the 5-year beta below this (not credible for a large listed company)
+  beta_min_r2: 0.05                # C2: ... or the market explains less than this share of the share's moves
+  dividend_gap: 0.05               # C3: payments in the last 12 months vs the cash-flow statement's dividends per share
+  book_value_gap: 0.05             # C4: shareholders' equity vs total equity including minority interests
+  one_off_gap: 0.10                # C5: net income vs pre-tax income less tax
+  break_change: 0.50               # C6: total assets or revenue changing by more than this in one year
+  base_year_multiple: 1.5          # C7: latest capex/revenue or operating margin vs the median of earlier years
+  working_capital_points: 5.0      # C7: latest working capital/revenue vs the median, in percentage points
+  min_years: 5                     # C8: the history table has five columns
+  date_spread_days: 180            # C9: inputs further apart than this
+  ebit_gap: 0.05                   # note under the statements: Yahoo "EBIT" vs operating income
+  # C10: a bank's or insurer's statements have none of these rows in the latest year
+  financial_absent_rows: ["Current Assets", "Gross Profit", "Operating Income"]
+equity_rows: {shareholders: "Common Stock Equity", total: "Total Equity Gross Minority Interest"}
+pre_tax_row: "Pretax Income"
+tax_row: "Tax Provision"
+net_income_row: "Net Income Common Stockholders"

@@ -41,6 +41,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 10. Management confidence | Supplementary (not Reading 17) | Paste or upload (.txt/.pdf) an earnings-call transcript. Scores how confident management's **language** is in the prepared remarks and in each Q&A answer, with every scoring word highlighted. Never changes the valuation; adds an appendix to the report when used. A fictional practice transcript is included. |
 | 11. Fundamental analysis | Supplementary (wider CFA) | 32 ratios in eight families from the company's own figures (shared with Module 7's history table), with trends, a DuPont breakdown, a check of your Module 7 growth and ROE assumptions against the history, and links to the Module 5 checklist. Never changes the valuation. Fictional practice figures included. |
 | 12. Combined view | Supplementary | Your valuation, the company's figures (page 11) and management's language (Module 10: confidence and tone) lined up topic by topic, with pointers that name their evidence and ask you a question, and room for your own reading. No combined score; never changes a value. |
+| Company data (live) | Supplementary, read-only (stage A2a) | Type a real ticker (ITC.NS, MSFT): price, shares, statements and dividends from Yahoo (unofficial), bond yields from FRED, ten checks built from the real-data audit, and proposals (beta, required return, D0, growth) with their evidence. Nothing enters your case yet; fetched data stays in your session's memory only. Opened from the sidebar panel *Real company (live data)*. |
 
 **Tips**
 - **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
@@ -62,12 +63,13 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **225 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **253 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
    reset, save/load, report appendix), fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11), and the tone model and combined
    view (tone rules, labelled tone set, topic finder, pointer rules P1-P7, page 12, practice case 6), and the real-data
-   audit fixes (growth limit per currency, bank ratios shown as n/m).
+   audit fixes (growth limit per currency, bank ratios shown as n/m), and live company data (fetching with a failed
+   source, the ten checks, proposals, the read-only Company data page; all offline, on invented companies).
 2. **The five Stage 5 scenarios**, run through the app one after another with **New analysis + confirmation** between
    each (130 checks). The results are rewritten to `docs/05_scenario_test_results.md`.
 
@@ -84,6 +86,7 @@ All wording, questions and rules live in plain-text YAML files in `config/readin
 | `content.yaml` | Concept explanations, checklist items, method descriptions, the welcome panel |
 | `examples.yaml` | The six practice cases |
 | `../fundamentals/ratios.yaml` | Fundamental ratios: the history table's lines, ratio labels, formulas and meanings, trend limits, and the ratios shown as n/m for banks and insurers |
+| `../data/live_data.yaml` | Live company data: how the app names itself to sources, market index for beta, bond-yield series per currency, risk premiums (dated), Yahoo rows per history line, and the limits of checks C1-C10 |
 | `../calcs/growth_limits.yaml` | Long-run growth limit per currency (the 10-year government bond yield, dated, from FRED) used by the Module 7 warning |
 | `../nlp/confidence.yaml` | Management-confidence model: hedge, booster and non-answer word lists, weights, bands, transcript hints |
 | `../nlp/tone.yaml` | Tone (sentiment) model: positive and negative word lists, negation, thresholds |
@@ -118,6 +121,8 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/14_market_data_design.md` | Event-impact model and live data: design (absorbed into doc 15) |
 | `docs/15_analyst_grade_plan.md` | Towards analyst grade: the review checked against the code, and the plan A1-A8 |
 | `docs/16_real_data_audit.md` | Real-data audit: ITC, Infosys, HDFC Bank and Microsoft through the framework, and what broke |
+| `docs/17_execution_protocols.md` | Execution protocols P1-P8: reviewed and decided |
+| `docs/18_a2_live_data_design.md` | Live company data (A2): design, decisions, and what A2a found when built |
 
 ## 8. Troubleshooting
 

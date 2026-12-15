@@ -12,6 +12,7 @@ from evf.ui.common import case, pack
 from evf.ui.page_confidence import render_confidence
 from evf.ui.page_fundamentals import render_fundamentals
 from evf.ui.page_combined import render_combined
+from evf.ui.page_company_data import render_company_data
 from evf.ui.page_interpret import render_interpretation
 from evf.ui.page_methods import render_methods
 from evf.ui.page_report import render_report
@@ -45,6 +46,8 @@ def main():
             render_fundamentals(p, c)        # supplementary; shares the history table with Module 7
         elif module == "m12":
             render_combined(p, c, analyse(p, c, with_sensitivity=False))   # supplementary; reads all of the above
+        elif module == "data":
+            render_company_data(p, c)        # live company data (A2a): read-only, never changes the case
     flow.prune_hidden(p, c.facts)
     render_sidebar(p, c, analyse(p, c, with_sensitivity=False))
 

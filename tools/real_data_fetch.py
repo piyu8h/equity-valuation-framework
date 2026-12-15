@@ -6,6 +6,9 @@ Step 2 (tools/real_data_audit.py) reads only that file, so the audit gives the s
 
 Run:  python tools/real_data_fetch.py            (writes audit/real_data_snapshot.json)
 Not part of the app; nothing here is imported by it.
+
+Note (16 Dec 2026): this one-off tool used yfinance's default setting, which presents itself to Yahoo as a Chrome
+browser. The app does not (docs/18 section 11): it names itself and accepts Yahoo's refusals. Do not rerun this as is.
 """
 from __future__ import annotations
 

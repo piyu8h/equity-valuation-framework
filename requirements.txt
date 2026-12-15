@@ -8,3 +8,6 @@ openpyxl==3.1.5
 fpdf2==2.9.0
 # Reads earnings-call transcripts uploaded as PDF (Module 10, management confidence)
 pypdf==7.3.1
+# Live company data (stage A2): Yahoo Finance through yfinance, with a plain honest session from requests
+yfinance==1.8.0
+requests==2.34.2
