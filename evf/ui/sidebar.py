@@ -94,6 +94,13 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                  type="primary" if c.nav.get("module") == "m11" else "secondary"):
         go("m11")
         st.rerun()
+    parts = sum([any(o.result.ok for o in an.outcomes.values()), has_figures(c),
+                 bool((c.transcript.get("text") or "").strip())])
+    m12_state = "complete" if parts >= 2 and c.combined.get("seen") else "in_progress" if parts >= 2 else "not_started"
+    if sb.button(f"{STATUS_ICON[m12_state]}  12. Combined view", key=wkey(c, "nav", "m12"), width="stretch",
+                 type="primary" if c.nav.get("module") == "m12" else "secondary"):
+        go("m12")
+        st.rerun()
     sb.caption("○ not started · ◐ in progress · ● complete · ◑ has open items · ⚠ needs revisiting")
 
     # ---- Unresolved (FR-0.3)
@@ -120,7 +127,9 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
         if st.button("Load practice case", key=wkey(c, "ex_load"), disabled=not ok, width="stretch"):
             install_loaded_case(st.session_state, build_case(p, exs[pick]))
             st.rerun()
-        st.caption("Invented companies and numbers, tagged 'Illustrative assumption'. Opens at Module 6.")
+        opens = {"m12": "page 12 (combined view), with the practice call and figures loaded"}.get(
+            (exs[pick].get("extras") or {}).get("open_at"), "Module 6")
+        st.caption(f"Invented companies and numbers, tagged 'Illustrative assumption'. Opens at {opens}.")
 
     # ---- Save / Load (FR-R.7)
     with sb.expander("Save or load a case", icon=":material/save:"):

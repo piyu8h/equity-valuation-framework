@@ -198,6 +198,10 @@ def render_interpretation(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     if st.button("Continue to the report", type="primary", icon=":material/arrow_forward:", key=wkey(c, "to_m9")):
         go("m9")
         st.rerun()
+    if st.button("Optional: see this next to the figures and the earnings call (12. Combined view)",
+                 key=wkey(c, "to_m12"), icon=":material/compare_arrows:"):
+        go("m12")
+        st.rerun()
 
 
 def reading_the_market(p: ReadingPack, c: CaseState, an: CaseAnalysis, price):

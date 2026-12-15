@@ -10,6 +10,7 @@ from pathlib import Path
 
 from evf.nlp.confidence import CallResult, analyse_call
 from evf.nlp.settings import ConfidenceConfig, load_config
+from evf.nlp.tone import CallTone, tone_call
 from evf.nlp.transcript import Call, ParsedTranscript, build_call, parse_transcript
 
 SAMPLE_PATH = Path(__file__).resolve().parents[2] / "config" / "nlp" / "sample_transcript.txt"
@@ -23,6 +24,8 @@ LIMITS = [
     "Scores mean most next to the **same company's** earlier calls or the **same speaker**. Styles differ by industry "
     "and executive.",
     "The rules were checked on fictional examples only, not measured on real calls. The weights are starting values.",
+    "**Tone** (is the news told as good or bad?) is a separate count of listed words. It misses sarcasm and context "
+    "('liability' is neutral for an insurer), and good news told cautiously is still good news.",
 ]
 
 
@@ -32,6 +35,7 @@ class TranscriptAnalysis:
     call: Call
     result: CallResult
     roles: dict                  # the roles actually used (detected, then the user's choices on top)
+    tone: CallTone | None = None  # tone (sentiment) of the same scored text, stage S5a
 
 
 def sample_text() -> str:
@@ -47,4 +51,4 @@ def analyse_transcript(t: dict | None, cfg: ConfidenceConfig | None = None) -> T
     detected = parsed.detected_roles()
     chosen = {k: v for k, v in (t.get("roles") or {}).items() if k in detected}
     call = build_call(parsed, chosen, cfg)
-    return TranscriptAnalysis(parsed, call, analyse_call(call, cfg), {**detected, **chosen})
+    return TranscriptAnalysis(parsed, call, analyse_call(call, cfg), {**detected, **chosen}, tone_call(call))

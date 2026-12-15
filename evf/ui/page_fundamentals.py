@@ -10,9 +10,8 @@ import pandas as pd
 import streamlit as st
 
 from evf.config_loader import ReadingPack
-from evf.fundamentals.checks import checklist_links, forecast_check, history_text
+from evf.fundamentals.checks import checklist_links, classification, forecast_check, history_text
 from evf.fundamentals.ratios import CLOSING, MISSING, NA, NM, analyse_history, load_settings, sample_rows
-from evf.interview.flow import checklist_value
 from evf.session.state import CaseState
 from evf.ui.common import replace_table, wkey
 from evf.ui.page_valuation import historical_panel
@@ -158,7 +157,7 @@ def _links(p: ReadingPack, c: CaseState, fa):
     st.markdown("**Patterns that relate to the Module 5 quality checklist** (descriptions, not conclusions):")
     st.markdown("\n".join(
         f"- **Check {lk.check_id}, {lk.title}:** {lk.pattern} Your Module 5 classification: "
-        f"_{checklist_value(c.facts, lk.check_id) or 'not classified yet'}_." for lk in links))
+        f"_{classification(p.content, c.facts, lk.check_id)}_." for lk in links))
 
 
 def render_fundamentals(p: ReadingPack, c: CaseState):

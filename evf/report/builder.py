@@ -13,6 +13,7 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
+from evf.combined.view import build_combined
 from evf.fundamentals.checks import checklist_links, forecast_check, history_text
 from evf.fundamentals.ratios import analyse_history
 from evf.nlp.case_link import LIMITS, analyse_transcript
@@ -262,7 +263,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
                "This report was produced with an educational tool. It is not investment advice."], NOTE)
     sections.append(s)
 
-    for s in (confidence_section(case), fundamentals_section(pack, case)):
+    for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -286,11 +287,16 @@ def confidence_section(case: CaseState) -> Section | None:
                "Prepared and closing remarks: not scored",
                f"Q&A, average of {len(r.scored_answers)} scored answers: "
                + (f"{r.qa_index:.1f}" if r.qa_index is not None else "-"),
-               "Gap (Q&A minus remarks): " + (f"{r.gap:+.1f} points" if r.gap is not None else "-")], ESTIMATE)
-    s.table(["Q", "Analyst", "Answered by", "Index", "Band", "What drove it"],
+               "Gap (Q&A minus remarks): " + (f"{r.gap:+.1f} points" if r.gap is not None else "-")]
+              + ([f"Tone of the remarks: {ta.tone.remarks.summary() if ta.tone.remarks else '-'}",
+                  f"Tone of the Q&A answers (all words together): {ta.tone.qa.summary() if ta.tone.qa else '-'}"]
+                 if ta.tone else []), ESTIMATE)
+    tones = ta.tone.answers if ta.tone else [None] * len(r.answers)
+    s.table(["Q", "Analyst", "Answered by", "Index", "Band", "Tone", "What drove it"],
             [[a.pair.number, a.pair.analyst, ", ".join(a.pair.answerers) or "-",
               "-" if a.score.index is None else f"{a.score.index:.1f}", a.score.band_label or "not scored",
-              "; ".join(language_notes(a.score))] for a in r.answers], ESTIMATE)
+              "-" if t is None else (f"{t.label_text} ({t.net:+.2f})" if t.scored else "too few words"),
+              "; ".join(language_notes(a.score))] for a, t in zip(r.answers, tones)], ESTIMATE)
     s.bullets([x.replace("**", "") for x in LIMITS], NOTE)
     return s
 
@@ -336,6 +342,65 @@ def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
                "belongs in the analyst's interpretation (Module 8).", NOTE)
     s.bullets([f"Module 5 check {lk.check_id} ({lk.title}): {lk.pattern}"
                for lk in checklist_links(fa, pack.content["checklist"])], NOTE)
+    return s
+
+
+READING_LABELS = {"consistent": "consistent", "in tension": "in tension", "not relevant": "not relevant"}
+
+
+def combined_section(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Section | None:
+    """Appendix from page 12 (supplementary). Only when the page had at least two parts and was opened."""
+    if not (case.combined or {}).get("seen"):
+        return None
+    v = build_combined(pack, case, an)
+    if not v.ready:
+        return None
+    s = Section(17, "Appendix: combined view (supplementary)")
+    s.para("The valuation, the company's figures and management's language on the earnings call, lined up topic by "
+           "topic (page 12). There is no combined score and nothing here changes a value. Pointers describe "
+           "patterns and ask questions; the readings are the analyst's own words.", NOTE)
+    val, cur = v.valuation, case.facts.get("currency") or ""
+    parts = []
+    if val.has_conclusion:
+        parts.append(f"Concluded value {cur} {val.point:,.2f}" + (f" against a market price of {cur} {val.price:,.2f} "
+                     f"(perceived mispricing {val.mispricing:+.1%})" if val.mispricing is not None else ""))
+    elif val.present:
+        parts.append("No Module 8 conclusion; method values: " +
+                     ", ".join(f"{t} {cur} {x:,.2f}" for _, t, _, x in val.methods))
+    if v.language is not None and v.parts["language"]:
+        r, t = v.language.result, v.language.tone
+        parts.append("Language: remarks confidence "
+                     + (f"{r.remarks.index:.1f}" if r.remarks and r.remarks.scored else "-")
+                     + f", Q&A confidence {'-' if r.qa_index is None else f'{r.qa_index:.1f}'}"
+                     + (f"; tone of remarks {t.remarks.label_text.lower()}, of Q&A {t.qa.label_text.lower()}"
+                        if t and t.remarks and t.qa else ""))
+    if v.figures.has_data:
+        pos = [f.position for f in v.forecast if f.position]
+        parts.append(f"Figures: {len(v.figures.years)} years; forecast check {pos.count('above')} above, "
+                     f"{pos.count('within')} within, {pos.count('below')} below the history")
+    s.bullets(parts, ESTIMATE)
+    rows = []
+    for t in v.topics:
+        tone = t.tone
+        rows.append([t.label, ", ".join(f"Q{a.number}" for a in t.answers) or "-",
+                     "-" if t.confidence is None else f"{t.confidence:.0f}",
+                     "-" if tone is None else tone.label_text.lower(),
+                     "; ".join(sorted({f"{a.assumption.split(' (')[0]} {a.position}" for a in t.assumptions
+                                       if a.position})) or "-",
+                     ", ".join(p.id for p in t.pointers) or "-"])
+    s.table(["Topic", "Questions", "Confidence", "Tone", "Assumptions vs history", "Pointers"], rows, ESTIMATE)
+    readings = (case.combined or {}).get("readings") or {}
+    lines = []
+    for p in v.pointers:
+        where = next((t.label for t in v.topics if t.id == p.topic), "Whole call and valuation")
+        r = readings.get(p.key) or {}
+        mine = READING_LABELS.get(r.get("choice", ""), "")
+        lines.append(f"{p.id} ({where}): {p.text} Analyst's reading: "
+                     + (f"{mine}" if mine else "not given") + (f". {r['note']}" if r.get("note") else ""))
+    if lines:
+        s.bullets(lines, NOTE)
+    else:
+        s.para("No pointer applied.", NOTE)
     return s
 
 

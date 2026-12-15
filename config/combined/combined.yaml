@@ -1,0 +1,94 @@
+# Combined view (page 12): topics and pointer rules. Design: docs/12_combined_view_design.md, sections 5 and 6.
+# You can edit this file with any text editor (Notepad works). Keep the indentation, and run run_tests.bat afterwards.
+#
+# TOPICS
+#   words:             an analyst question is placed in every topic whose words it contains; if the question contains
+#                      none, the answer is used instead; if neither does, the question goes to "Other questions".
+#                      Lower case, every form listed ("margin", "margins"): there is no automatic stemming.
+#   ratios:            page 11 ratios shown for the topic. A Module 7 assumption appears under the topic of the
+#                      ratio it is compared with (page 11 forecast check).
+#   direction_ratios:  ratios where a RISING value usually goes with upbeat words (used by pointers P3 and P4).
+#                      This is a judgement, written down so you can see and change it.
+#   checklist:         Module 5 checks that page 11 can link to this topic (pointer P6).
+
+topics:
+  - id: growth
+    label: Growth and demand
+    words: [revenue, revenues, sales, demand, volume, volumes, orders, order book, backlog, bookings, growth, grow,
+            growing, organic, market share, share gains, pipeline, new customers, capacity, ramp-up, ramp up, guidance,
+            outlook, pricing power]
+    ratios: [revenue_growth, revenue_cagr, eps_growth, sustainable_growth]
+    direction_ratios: [revenue_growth, eps_growth]
+    checklist: []
+  - id: margins
+    label: Margins and costs
+    words: [margin, margins, profitability, cost, costs, pricing, price increases, inflation, mix, gross profit,
+            operating profit, ebit, ebitda, savings, efficiency, productivity, wages, input costs, tax rate]
+    ratios: [gross_margin, ebitda_margin, ebit_margin, net_margin, effective_tax_rate]
+    direction_ratios: [gross_margin, ebit_margin, net_margin]
+    checklist: [B9]
+  - id: cash
+    label: Cash flow and working capital
+    words: [cash flow, cash flows, free cash flow, cash conversion, cash generation, working capital, receivables,
+            inventory, inventories, payables, collections, customer credit, credit risk, bad debt, bad debts,
+            insolvency, administration, bankruptcy, capex, capital expenditure]
+    ratios: [ocf_to_net_income, free_cash_flow, fcf_to_net_income, dso, dio, cash_conversion_cycle, capex_to_da]
+    direction_ratios: [ocf_to_net_income, fcf_to_net_income]
+    checklist: [C1, C2]
+  - id: debt
+    label: Debt and financing
+    words: [debt, net debt, leverage, borrowing, borrowings, loan, loans, refinancing, refinance, covenant, covenants,
+            interest, bond, bonds, rating, credit rating, balance sheet, liquidity, financing]
+    ratios: [debt_to_equity, net_debt_to_ebitda, interest_coverage, current_ratio, quick_ratio]
+    direction_ratios: [interest_coverage]
+    checklist: []
+  - id: returns
+    label: Shareholder returns
+    words: [dividend, dividends, payout, buyback, buybacks, share repurchase, repurchase, repurchases,
+            capital return, capital returns, return on equity, roe, special dividend]
+    ratios: [payout_ratio, retention_ratio, dps_growth, roe]
+    direction_ratios: [dps_growth]
+    checklist: []
+other_label: Other questions
+
+# POINTERS
+# Each pointer describes a pattern and ends with a question. None is a verdict. Set enabled: false to switch one off.
+# Text fields in {braces} are filled in by the app.
+thresholds:
+  cautious_below: 40          # topic confidence (mean of its scored answers) below this is "cautious" (Module 10 band)
+  confident_from: 70          # ... at or above this is "confident" (Module 10 band)
+  gap_at_most: -25            # P5: Q&A confidence at least 25 points below the prepared remarks
+  mispricing_beyond: 0.15     # P7: concluded value more than 15% above or below the market price
+
+pointers:
+  P1:
+    enabled: true
+    text: "Your {assumption} of {value} is above the company's history on this topic (highest: {high}), and
+      management's answers on it were cautious (confidence {confidence}). What supports the higher rate?"
+  P2:
+    enabled: true
+    text: "Your {assumption} of {value} is above the company's history on this topic (highest: {high}).
+      Management sounded confident here (confidence {confidence}), but confident words are not evidence. Is there a
+      specific source, such as a plant or a contract, behind the above-history rate?"
+  P3:
+    enabled: true
+    text: "Upbeat words ({tone}) while the figures on this topic fell: {ratios}. Is the improvement still to come,
+      and is it in your forecast?"
+  P4:
+    enabled: true
+    text: "Downbeat words ({tone}) while the figures on this topic rose: {ratios}. Is management signalling a turn
+      the figures do not show yet?"
+  P5:
+    enabled: true
+    text: "Management was much less certain answering questions (confidence {qa}) than in the prepared remarks
+      ({remarks}), a gap of {gap}. Module 10 lists the answers to revisit. Which of them would you follow up?"
+  P6:
+    enabled: true
+    text: "Analysts asked about this topic, and page 11 links it to Module 5 check {check} ({title}): {pattern} Your
+      Module 5 classification: {classification}. Does the call change it?"
+  P7:
+    enabled: true
+    text: "Your concluded value is {gap} against the market price. Your {assumption} of {value} ({method}) is
+      {position} the company's history (nearest edge: {edge}). With it at {edge}, the same model gives {whatif} per
+      share ({whatif_gap} against the price). Perceived mispricing = actual mispricing + valuation
+      error (R17). How much of the gap is the company, and how much is this input?"

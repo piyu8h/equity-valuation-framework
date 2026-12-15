@@ -36,6 +36,9 @@ class ForecastRow:
     years: int             # number of years with a value
     position: str | None   # above | within | below | None (no history)
     note: str = ""
+    method_id: str = ""    # e.g. "ddm" (used by the combined view, page 12)
+    key: str = ""          # Module 7 input key, e.g. "g1"
+    ratio_id: str = ""     # page 11 ratio id, e.g. "dps_growth"
 
 
 def _comparators(method: str, key: str):
@@ -62,7 +65,8 @@ def forecast_check(case: CaseState, fa: Fundamentals) -> list[ForecastRow]:
                 hist = [c.value for c in r.cells if c.has_value]
                 if not hist:
                     rows.append(ForecastRow(calc.title, spec.label, value, r.label, None, None, 0, None,
-                                            ("no history: " + ", ".join(r.needs)) if r.needs else "no history"))
+                                            ("no history: " + ", ".join(r.needs)) if r.needs else "no history",
+                                            m, spec.key, rid))
                     continue
                 lo, hi = min(hist), max(hist)
                 pos = "above" if value > hi + 1e-12 else ("below" if value < lo - 1e-12 else "within")
@@ -73,7 +77,8 @@ def forecast_check(case: CaseState, fa: Fundamentals) -> list[ForecastRow]:
                     note = "below the years entered, which is normal for a long-term rate"
                 elif pos == "below":
                     note = "below every year entered: worth explaining in Module 8"
-                rows.append(ForecastRow(calc.title, spec.label, value, r.label, lo, hi, len(hist), pos, note))
+                rows.append(ForecastRow(calc.title, spec.label, value, r.label, lo, hi, len(hist), pos, note,
+                                        m, spec.key, rid))
     return rows
 
 
@@ -82,6 +87,16 @@ def history_text(r: ForecastRow) -> str:
         return "-"
     span = f"{r.low:.1%}" if abs(r.high - r.low) < 1e-12 else f"{r.low:.1%} to {r.high:.1%}"
     return f"{span} ({r.years} yr)"
+
+
+def classification(pack_content: dict, facts: dict, check_id: str) -> str:
+    """The user's Module 5 classification of a check, in words; "not classified yet" when not answered (Module 5
+    itself counts an unanswered check as insufficient information, which is not the same as the user saying so)."""
+    v = facts.get(f"chk_{check_id}")
+    if not v:
+        return "not classified yet"
+    labels = {c["value"]: c["label"] for c in pack_content.get("checklist_classes", [])}
+    return labels.get(v, v)
 
 
 @dataclass

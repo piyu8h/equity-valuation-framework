@@ -141,7 +141,7 @@ Reading the index: **70 or more** confident language · **40-69** mixed · **und
 | **S3** (done) | Module 10 screens, highlighting, chart, report section and Excel sheet, fictional practice transcript; then update the website | The app, locally and online |
 | **FA** (next, added 11 Dec 2026 at your request) | A separate **fundamental-analysis page**: the company's own figures over several years (growth, margins, returns, leverage, cash conversion), entered or uploaded by you, never fetched or invented. Design document and approval first, like S1 | Read and approve, then the app |
 | **S4** (later) | Trend across several calls; a separate tone (sentiment) score | The app |
-| **S5** (later, after FA) | Combined view: fundamental value (Modules 7-8) next to management confidence and tone, with interpretation guidance | The app |
+| **S5** (done 12-15 Dec 2026; see doc 12) | Combined view: fundamental value (Modules 7-8) next to management confidence and tone, with interpretation guidance | The app |
 
 ## 11. Stage S2 build notes (11 December 2026)
 

@@ -12,6 +12,7 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
+from evf.combined.view import build_combined
 from evf.fundamentals.checks import forecast_check
 from evf.fundamentals.ratios import analyse_history, load_settings
 from evf.nlp.case_link import LIMITS, analyse_transcript
@@ -178,6 +179,7 @@ def to_excel(pack: ReadingPack, case: CaseState, an: CaseAnalysis, rep: Report) 
                      columns=["Item", "Status", "Module", "Critical"]).to_excel(xw, sheet_name="Unresolved", index=False)
         _confidence_sheets(case, xw)
         _fundamental_sheets(pack, case, xw)
+        _combined_sheet(pack, case, an, xw)
     return buf.getvalue()
 
 
@@ -201,6 +203,31 @@ def _fundamental_sheets(pack: ReadingPack, case: CaseState, xw):
             xw, sheet_name="Forecast check", index=False)
 
 
+def _combined_sheet(pack: ReadingPack, case: CaseState, an: CaseAnalysis, xw):
+    """Page 12 (supplementary): topic rows and pointers with the analyst's readings. Same condition as the report."""
+    if not (case.combined or {}).get("seen"):
+        return
+    v = build_combined(pack, case, an)
+    if not v.ready:
+        return
+    readings = (case.combined or {}).get("readings") or {}
+    rows = []
+    for t in v.topics:
+        tone = t.tone
+        rows.append(["Topic", t.label, ", ".join(f"Q{a.number}" for a in t.answers),
+                     None if t.confidence is None else round(t.confidence, 1),
+                     None if tone is None else tone.label_text, None if tone is None or not tone.scored else round(tone.net, 3),
+                     "; ".join(f"{a.method_id} {a.key} {a.value:.1%} vs {a.compared_with}: {a.position}"
+                               for a in t.assumptions if a.position), "", "", "", ""])
+    for p in v.pointers:
+        r = readings.get(p.key) or {}
+        rows.append(["Pointer", next((t.label for t in v.topics if t.id == p.topic), "Whole call and valuation"),
+                     "", None, None, None, "", p.id, p.text, r.get("choice", ""), r.get("note", "")])
+    pd.DataFrame(rows, columns=["Kind", "Topic", "Questions", "Confidence", "Tone", "Net tone",
+                                "Assumptions vs history", "Pointer", "Text", "Your reading", "Your note"]).to_excel(
+        xw, sheet_name="Combined view", index=False)
+
+
 def fa_family_label(fid: str) -> str:
     return dict(load_settings().families).get(fid, fid)
 
@@ -217,18 +244,28 @@ def _confidence_sheets(case: CaseState, xw):
                ("Q&A average index", None if r.qa_index is None else round(r.qa_index, 1)),
                ("Scored answers", len(r.scored_answers)),
                ("Gap (Q&A minus remarks)", None if r.gap is None else round(r.gap, 1))]
+    if ta.tone:
+        for name, ts in (("remarks", ta.tone.remarks), ("Q&A answers, pooled", ta.tone.qa)):
+            summary.append((f"Tone of the {name}", ts.summary() if ts else None))
+            summary.append((f"Net tone of the {name}", None if ts is None or not ts.scored else round(ts.net, 3)))
     summary += [(f"Role: {n}", ROLE_LABELS[v]) for n, v in ta.roles.items()]
     summary += [("Note", n) for n in r.notes] + [("Limit", x.replace("**", "")) for x in LIMITS]
     pd.DataFrame(summary, columns=["Item", "Value"]).to_excel(xw, sheet_name="Confidence summary", index=False)
     rows = []
-    for a in r.answers:
+    tones = ta.tone.answers if ta.tone else [None] * len(r.answers)
+    for a, ts in zip(r.answers, tones):
         s = a.score
+        tone = [None, None, None, None, ""] if ts is None else [
+            ts.label_text, None if not ts.scored else round(ts.net, 3), ts.positive, ts.negative,
+            "; ".join(f"{m.category}: {m.text}" for m in ts.matches)]
         rows.append([a.pair.number, a.pair.analyst, ", ".join(a.pair.answerers), s.words,
                      None if s.index is None else round(s.index, 2), s.band_label or s.note, round(s.c1, 2),
                      round(s.c2, 2), None if s.c3 is None else round(s.c3, 2), round(s.c4, 2), s.boosters, s.hedges,
                      s.nonanswers, s.figures, f"{len(s.keys_used)} of {len(s.key_words)}",
-                     "; ".join(f"{m.category}: {m.text}" for m in s.matches), a.pair.question, a.pair.answer])
+                     "; ".join(f"{m.category}: {m.text}" for m in s.matches), *tone, a.pair.question,
+                     a.pair.answer])
     pd.DataFrame(rows, columns=["Q", "Analyst", "Answered by", "Words", "Index", "Band", "C1 certainty",
                                 "C2 specificity", "C3 responsiveness", "C4 non-answers", "Boosters", "Hedges",
-                                "Non-answers", "Figures", "Key words used", "Words found", "Question", "Answer"]
+                                "Non-answers", "Figures", "Key words used", "Words found", "Tone", "Net tone",
+                                "Positive words", "Negative words", "Tone words found", "Question", "Answer"]
                  ).to_excel(xw, sheet_name="Confidence answers", index=False)

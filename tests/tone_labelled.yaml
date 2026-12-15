@@ -1,0 +1,119 @@
+# Labelled practice set for the tone model (stage S5a). All answers are FICTIONAL, written for this app.
+# label: how a reader would describe the news in the answer: positive | mixed | negative | too_few
+#   too_few = the answer carries little or no good/bad news (procedural, factual, or very short).
+# The check (tools/run_tone_check.py) compares these labels with the model. A "gross error" is positive read as
+# negative or negative read as positive.
+items:
+  - id: T01
+    label: positive
+    text: "It was a strong quarter across all three segments. Demand in aerospace was robust, our new contracts are
+      ahead of plan, and we are pleased with the progress on the integration."
+  - id: T02
+    label: positive
+    text: "We delivered record free cash flow, and the efficiency programme is already showing benefits in the plants.
+      We see further upside next year."
+  - id: T03
+    label: positive
+    text: "The recovery in Europe continued and our order intake improved every month of the quarter. Pricing was
+      favourable and we gained share with two large customers."
+  - id: T04
+    label: positive
+    text: "Yes, we won the tender. It is our largest contract to date, it is accretive from the first year, and the
+      team did an excellent job."
+  - id: T05
+    label: positive
+    text: "Integration is on schedule and on budget, and the synergies are coming through faster than we expected.
+      We are very encouraged."
+  - id: T06
+    label: positive
+    text: "Margins expanded again thanks to better mix and solid execution. We exceeded our own targets in every
+      region."
+  - id: T07
+    label: positive
+    text: "Liquidity is healthy, the balance sheet is stronger than at any point in the last decade, and both rating
+      agencies upgraded us this year."
+  - id: T08
+    label: positive
+    text: "We successfully launched the new platform, customer feedback has been outstanding, and the pipeline of
+      opportunities keeps growing."
+  - id: T09
+    label: negative
+    text: "The quarter was weak. Volumes declined in both regions, and the pricing pressure we flagged last time
+      got worse."
+  - id: T10
+    label: negative
+    text: "We took an impairment on the retail business. Trading there has been disappointing and we see continued
+      headwinds into next year."
+  - id: T11
+    label: negative
+    text: "The plant start-up is delayed by two quarters because of equipment shortages, and the cost overrun will
+      hit margins."
+  - id: T12
+    label: negative
+    text: "We lost the contract with our second-largest customer. It is a difficult outcome and the revenue gap will
+      be challenging to fill this year."
+  - id: T13
+    label: negative
+    text: "Demand softened sharply in September. Distributors are destocking, order intake slowed, and we expect the
+      slowdown to persist."
+  - id: T14
+    label: negative
+    text: "The litigation reserve increased after the court ruling, and we face a penalty from the regulator. These
+      are serious problems we are working through."
+  - id: T15
+    label: negative
+    text: "Results were not strong enough. The turnaround is behind schedule and we missed our cash target."
+  - id: T16
+    label: negative
+    text: "Input-cost inflation and supply disruptions eroded the margin, and we do not see a quick recovery."
+  - id: T17
+    label: mixed
+    text: "Revenue was strong, but margins came under pressure from wage inflation. Overall a solid quarter with some
+      challenges in the service business."
+  - id: T18
+    label: mixed
+    text: "We are pleased with the order book, but the delays at the new plant are disappointing. Net, the year is
+      broadly in line with what we said."
+  - id: T19
+    label: mixed
+    text: "Europe improved and the US was weaker. Asia was stable. Taken together, the group performed as we
+      expected."
+  - id: T20
+    label: mixed
+    text: "Cash generation was excellent, though the impairment in retail weighs on reported earnings. We see both
+      risks and opportunities in the second half."
+  - id: T21
+    label: mixed
+    text: "The new product is gaining traction, but it is early and the competitive pressure is real. We are
+      cautiously encouraged."
+  - id: T22
+    label: mixed
+    text: "There are headwinds from currency and tailwinds from pricing. They roughly offset, and we expect a similar
+      picture next quarter."
+  - id: T23
+    label: too_few
+    text: "Yes, that's right."
+  - id: T24
+    label: too_few
+    text: "We will publish the segment detail in the annual report in March, and the investor day is planned for
+      June."
+  - id: T25
+    label: too_few
+    text: "The tax rate should be around 23% for the year, and capital expenditure about $310 million, as guided."
+  - id: T26
+    label: too_few
+    text: "I'll let Rohan take that one."
+  - id: T27
+    label: too_few
+    text: "We don't comment on market rumours. We review the portfolio regularly."
+  - id: T28
+    label: too_few
+    text: "Headcount at the end of the quarter was 12,400, and we operate 31 plants in nine countries."
+  - id: T29
+    label: positive
+    text: "Not a problem at all. The ramp-up went better than planned and the first customers are delighted with the
+      quality."
+  - id: T30
+    label: negative
+    text: "No, we are not pleased with this result. Profitability is not where it should be and the restructuring
+      will take longer."

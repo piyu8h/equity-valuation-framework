@@ -1,0 +1,214 @@
+# Tone (sentiment) model: is the news described as good or bad? Design: docs/12_combined_view_design.md, section 4.
+# Separate from confidence (config/nlp/confidence.yaml), which asks how CERTAIN the words are.
+# You can edit this file with any text editor (Notepad works). Keep the indentation, and run run_tests.bat afterwards.
+#
+# Writing entries:
+#   - lower case; a phrase is several words separated by spaces ("ahead of plan").
+#   - list every form you want counted ("improve", "improved", "improving"): there is no automatic stemming, so
+#     "sale" and "sales" stay different words.
+#   - when phrases overlap, the longest one wins, and each word is counted only once.
+#   - a word cannot be both positive and negative.
+#
+# Words deliberately NOT listed: topic nouns (growth, margin, cost, debt) and direction verbs (increase, decrease,
+# rise, fall), because their tone depends on what moved: "costs rose" is bad news, "revenue rose" is good news.
+
+net_tone:                    # net tone = (positive - negative) / (positive + negative), from -1 to +1
+  positive_above: 0.2        # above +0.2 reads "positive"
+  negative_below: -0.2       # below -0.2 reads "negative"; in between reads "mixed"
+min_tone_words: 2            # fewer tone words than this: "too few tone words", no score (design said 3; see docs/13)
+negation_window: 3           # "not", "no", ... up to 3 words before a POSITIVE word turn it negative ("not strong")
+# Negation flips positive words only, as in the published finance word-list research: "not bad" is rare in
+# earnings calls, while "no impairment" or "without delay" are hard to read either way, so they keep their listing.
+negators: [not, no, never, hardly, without, nor, neither, less]
+
+positive:
+  - strong
+  - stronger
+  - strongest
+  - strength
+  - strengthen
+  - strengthened
+  - strengthening
+  - robust
+  - solid
+  - healthy
+  - record
+  - record high
+  - best
+  - better
+  - improve
+  - improved
+  - improves
+  - improving
+  - improvement
+  - improvements
+  - gain
+  - gains
+  - gained
+  - win
+  - wins
+  - won
+  - success
+  - successful
+  - successfully
+  - progress
+  - achieve
+  - achieved
+  - achievement
+  - exceed
+  - exceeded
+  - exceeding
+  - outperform
+  - outperformed
+  - beat
+  - ahead of plan
+  - ahead of schedule
+  - ahead of expectations
+  - above expectations
+  - favourable
+  - favorable
+  - tailwind
+  - tailwinds
+  - momentum
+  - opportunity
+  - opportunities
+  - attractive
+  - benefit
+  - benefits
+  - benefited
+  - benefitted
+  - accretive
+  - pleased
+  - delighted
+  - excited
+  - encouraging
+  - encouraged
+  - congratulations
+  - resilient
+  - resilience
+  - efficient
+  - efficiencies
+  - upside
+  - expand
+  - expanded
+  - expanding
+  - expansion
+  - recovery
+  - recovered
+  - rebound
+  - rebounded
+  - profitable
+  - outstanding
+  - excellent
+  - great
+  - delivered
+  - delivering
+  - on schedule
+  - on budget
+  - on time
+  - secured
+  - upgrade
+  - upgraded
+
+negative:
+  - weak
+  - weaker
+  - weakest
+  - weakness
+  - weakened
+  - weakening
+  - soft
+  - softer
+  - softness
+  - decline
+  - declined
+  - declines
+  - declining
+  - deteriorate
+  - deteriorated
+  - deterioration
+  - worse
+  - worst
+  - loss
+  - losses
+  - lost
+  - impairment
+  - impairments
+  - impaired
+  - write-down
+  - write-off
+  - writedown
+  - writeoff
+  - restructuring
+  - layoffs
+  - shortfall
+  - miss
+  - missed
+  - below expectations
+  - behind plan
+  - behind schedule
+  - delay
+  - delays
+  - delayed
+  - disappointing
+  - disappointed
+  - disappointment
+  - challenge
+  - challenges
+  - challenging
+  - difficult
+  - difficulty
+  - difficulties
+  - headwind
+  - headwinds
+  - pressure
+  - pressures
+  - pressured
+  - adverse
+  - adversely
+  - unfavourable
+  - unfavorable
+  - negative
+  - negatively
+  - downturn
+  - slowdown
+  - slower
+  - slowing
+  - slowed
+  - shortage
+  - shortages
+  - disruption
+  - disruptions
+  - volatile
+  - volatility
+  - risk
+  - risks
+  - concern
+  - concerns
+  - problem
+  - problems
+  - default
+  - administration
+  - insolvency
+  - bankruptcy
+  - litigation
+  - lawsuit
+  - penalty
+  - penalties
+  - recall
+  - erosion
+  - eroded
+  - dilution
+  - dilutive
+  - downgrade
+  - downgraded
+  - exposure
+  - behind
+  - late
+  - over budget
+  - overrun
+  - overruns
+  - softened
+  - softening
+  - destocking
+  - suspended

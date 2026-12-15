@@ -37,5 +37,14 @@ def build_case(pack, example: dict) -> CaseState:
                   for k, v in spec.get("params", {}).items()}
         rows = [dict(r, Provenance="Illustrative assumption", Note="practice case") for r in spec.get("rows", [])]
         case.inputs[m] = {"mode": mode, "params": {mode: params}, "rows": {mode: rows}}
-    case.nav = {"module": "m6", "step": {}}
+    extras = example.get("extras") or {}
+    if extras.get("historicals") == "sample":            # page 11 practice figures (tagged Illustrative assumption)
+        from evf.fundamentals.ratios import sample_rows
+        case.historicals = sample_rows()[0]
+        case.fundamentals = {"units": "millions"}
+    if extras.get("transcript") == "sample":             # Module 10 practice call
+        from evf.nlp.case_link import SAMPLE_SOURCE, sample_text
+        case.transcript = {"text": sample_text(), "source": SAMPLE_SOURCE,
+                           "label": "Q3 2026 earnings call (fictional)", "roles": {}}
+    case.nav = {"module": extras.get("open_at", "m6"), "step": {}}
     return case

@@ -15,7 +15,7 @@ PACK = load_pack("reading17")
 EX = load_examples("reading17")
 
 # Primary method each practice case must actually value (not just recommend)
-PRIMARY_VALUED = {"s1": "ddm", "s2": "fcff", "s3": "sotp", "s4": "liquidation", "s5": "fcff"}
+PRIMARY_VALUED = {"s1": "ddm", "s2": "fcff", "s3": "sotp", "s4": "liquidation", "s5": "fcff", "s6": "ddm"}
 
 
 def _excel_text(data: bytes) -> str:
@@ -47,7 +47,8 @@ def test_practice_case_values_reports_and_exports(sid):
         assert prim.sens is not None and prim.tornado
     case.interpretation["point_estimate"] = prim.adjusted_value
     rep = build_report(PACK, case, an)
-    assert [s.number for s in rep.sections] == list(range(1, 15))
+    # case 6 also brings a transcript and figures: appendices 15 (Module 10) and 16 (page 11)
+    assert [s.number for s in rep.sections] == list(range(1, 17 if sid == "s6" else 15))
     md = to_markdown(rep)
     assert EX[sid]["facts"]["company_name"] in md
     pdf = to_pdf(rep)

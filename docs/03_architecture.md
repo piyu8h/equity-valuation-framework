@@ -125,3 +125,26 @@ config/fundamentals/
   what was entered.
 - **Change to a tested area:** Module 7's ratio function moved into `evf/fundamentals` so there is one copy of each
   formula; a test keeps the old function as a reference and checks the results are identical on old data.
+
+## 7. Addition: tone and the combined view (supplementary, from 2026-12-12)
+
+Design and decisions C1-C8: `docs/12_combined_view_design.md`. Same dependency rule: no Streamlit inside.
+
+```
+evf/nlp/tone.py        tone (sentiment) per passage: positive/negative words, negation, net tone, call summary
+evf/combined/view.py   topic finder, the three parts (valuation, figures, language), topic rows, pointers P1-P7
+config/nlp/tone.yaml           tone word lists and thresholds
+config/combined/combined.yaml  topics (words, ratios, direction ratios, Module 5 checks) and pointer wording
+```
+- **Tone is computed with confidence:** `analyse_transcript()` now also returns `tone`, from the same text with the
+  same boilerplate removed. Confidence is unchanged (its tests and results file are unchanged).
+- **Nothing is stored but the user's own choices:** `CaseState.combined` holds only topic moves and readings; the
+  view is rebuilt from the case each time and never writes to another module (tested).
+- **P7 what-if** re-runs a method's own calculator with one input set to the edge of its history; it is shown as
+  a description, never saved, and the Module 7 inputs are untouched (tested).
+- **Forecast rows carry keys:** `ForecastRow` gained `method_id`, `key` and `ratio_id` so the combined view can place
+  each assumption under a topic.
+- **Stage S5b connected it to the app:** `evf/ui/page_combined.py` (page 12, under *Supplementary*) only shows what
+  `build_combined()` returns and stores the user's readings and topic moves; Module 10 shows tone beside confidence;
+  the report gains appendix 17 and the workbook a *Combined view* sheet, only after page 12 was opened with at least
+  two parts. Practice case 6 (`examples.yaml`, `extras:`) loads the practice call and figures and opens at page 12.

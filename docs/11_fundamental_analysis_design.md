@@ -179,7 +179,7 @@ can never disagree. The 11 existing line names stay exactly the same, and the ex
 | **FA1** (done) | Design | Read and approve |
 | **FA2** (done) | `evf/fundamentals/` ratio engine, `ratios.yaml`, extended history table and template, automatic tests, the worked example as a fictional practice dataset | `run_tests.bat` |
 | **FA3** (done) | Page 11 screens, DuPont chart, forecast check, report appendix and Excel sheet; then update the website | The app, locally and online |
-| **S5** | Combined view: valuation (Modules 7-8), fundamental ratios (page 11) and management confidence (Module 10) side by side, with interpretation guidance and no automatic blending | The app |
+| **S5** (done; see doc 12) | Combined view: valuation (Modules 7-8), fundamental ratios (page 11) and management confidence (Module 10) side by side, with interpretation guidance and no automatic blending | The app |
 
 ## 12. Stage FA2 build notes (12 December 2026)
 

@@ -15,6 +15,7 @@ from evf.config_loader import ReadingPack
 from evf.nlp.case_link import LIMITS, SAMPLE_SOURCE, analyse_transcript, sample_text
 from evf.nlp.confidence import CATEGORY_LABELS, Score, language_notes
 from evf.nlp.settings import load_config
+from evf.nlp.tone import CATEGORY_LABELS as TONE_LABELS, ToneScore
 from evf.nlp.transcript import ROLE_LABELS, ROLES, parse_transcript, read_transcript
 from evf.session.state import CaseState
 from evf.ui.common import wkey
@@ -28,7 +29,15 @@ LABEL_TO_ROLE = {v: k for k, v in ROLE_LABELS.items()}
 HIGHLIGHT = {"booster": ("rgba(37,125,224,0.22)", "B"), "hedge": ("rgba(244,114,48,0.24)", "H"),
              "negated": ("rgba(244,114,48,0.24)", "H"), "figure": ("rgba(0,184,148,0.22)", "F"),
              "nonanswer": ("rgba(242,166,0,0.34)", "N")}
+TONE_HIGHLIGHT = {"positive": ("rgba(0,184,148,0.24)", "+"), "negative": ("rgba(232,62,90,0.22)", "−"),
+                  "negated": ("rgba(232,62,90,0.22)", "−")}
 SERIES = "#257de0"
+
+
+def tone_text(t: ToneScore | None) -> str:
+    if t is None:
+        return "-"
+    return t.label_text if not t.scored else f"{t.label_text} ({t.net:+.2f})"
 
 
 def f1(x) -> str:
@@ -163,22 +172,25 @@ def _answer_table(ta):
                      "Words": s.words, "Index": None if s.index is None else round(s.index, 1),
                      "Band": s.band_label or s.note, "C1 certainty": round(s.c1, 1), "C2 specificity": round(s.c2, 1),
                      "C3 responsiveness": None if s.c3 is None else round(s.c3, 1), "C4 non-answers": round(s.c4, 1),
-                     "Key words used": f"{len(s.keys_used)} of {len(s.key_words)}"})
+                     "Key words used": f"{len(s.keys_used)} of {len(s.key_words)}",
+                     "Tone": tone_text(ta.tone.answers[len(rows)]) if ta.tone else "-"})
     df = pd.DataFrame(rows)
     for col in ("Index", "C3 responsiveness"):               # blank, not "None", where a part does not apply
         df[col] = pd.to_numeric(df[col], errors="coerce")
     st.dataframe(df, hide_index=True, width="stretch")
 
 
-def highlighted(text: str, s: Score) -> str:
-    """HTML of the text with each matched word or phrase tinted and tagged (B, H, N, F). All text is escaped."""
+def highlighted(text: str, s, tone: bool = False) -> str:
+    """HTML of the text with each matched word or phrase tinted and tagged (B, H, N, F; or + and − for tone).
+    All text is escaped."""
     out, pos = [], 0
+    colours, names = (TONE_HIGHLIGHT, TONE_LABELS) if tone else (HIGHLIGHT, CATEGORY_LABELS)
     for m in sorted(s.matches, key=lambda m: m.start):
         if m.start < pos:
             continue
-        tint, tag = HIGHLIGHT[m.category]
+        tint, tag = colours[m.category]
         out.append(html.escape(text[pos:m.start]))
-        out.append(f'<span title="{html.escape(CATEGORY_LABELS[m.category])}" style="background:{tint};'
+        out.append(f'<span title="{html.escape(names[m.category])}" style="background:{tint};'
                    f'border-radius:3px;padding:0 2px">{html.escape(text[m.start:m.end])}'
                    f'<sup style="font-size:0.65em;opacity:0.75;margin-left:1px">{tag}</sup></span>')
         pos = m.end
@@ -226,22 +238,37 @@ def _answer_view(c: CaseState, ta):
         return f"Q{o}: {a.pair.analyst} -> {', '.join(a.pair.answerers) or 'no answer'} ({f1(a.score.index)})"
     pick = st.selectbox("Choose what to read", options, index=options.index(default), format_func=label,
                         key=wkey(c, "m10", "view"))
-    legend = " ".join(f'<span style="background:{HIGHLIGHT[k][0]};border-radius:3px;padding:0 4px">'
-                      f'{html.escape(name)} <sup>{HIGHLIGHT[k][1]}</sup></span>'
-                      for k, name in (("booster", "Booster"), ("hedge", "Hedge (incl. negated booster)"),
-                                      ("nonanswer", "Non-answer phrase"), ("figure", "Figure or period")))
+    show_tone = st.radio("Highlight", ["Confidence words", "Tone words"], horizontal=True,
+                         key=wkey(c, "m10", "hl")) == "Tone words"
+    if show_tone:
+        pairs = (("positive", "Positive word"), ("negative", "Negative word (incl. negated positive)"))
+        legend = " ".join(f'<span style="background:{TONE_HIGHLIGHT[k][0]};border-radius:3px;padding:0 4px">'
+                          f'{html.escape(name)} <sup>{TONE_HIGHLIGHT[k][1]}</sup></span>' for k, name in pairs)
+    else:
+        legend = " ".join(f'<span style="background:{HIGHLIGHT[k][0]};border-radius:3px;padding:0 4px">'
+                          f'{html.escape(name)} <sup>{HIGHLIGHT[k][1]}</sup></span>'
+                          for k, name in (("booster", "Booster"), ("hedge", "Hedge (incl. negated booster)"),
+                                          ("nonanswer", "Non-answer phrase"), ("figure", "Figure or period")))
     st.markdown(legend, unsafe_allow_html=True)
     if pick == "remarks":
         s, text, q = r.remarks, ta.call.remarks_text, None
+        ts = ta.tone.remarks if ta.tone else None
     else:
         a = by_no[pick]
         s, text, q = a.score, a.pair.answer, a.pair.question
+        ts = ta.tone.answers[r.answers.index(a)] if ta.tone else None
         st.markdown(f"**Question ({html.escape(a.pair.analyst)}):**")
         st.markdown(f"<blockquote>{html.escape(q).replace(chr(10), '<br>')}</blockquote>", unsafe_allow_html=True)
         st.markdown(f"**Answer ({html.escape(', '.join(a.pair.answerers) or 'none recorded')}):**")
     with st.container(border=True, height=320 if len(text) > 1500 else "content"):
-        st.markdown(highlighted(text, s) if text else "_No text._", unsafe_allow_html=True)
-    _points(s, q is not None)
+        st.markdown(highlighted(text, ts if show_tone and ts else s, tone=show_tone and ts is not None)
+                    if text else "_No text._", unsafe_allow_html=True)
+    if show_tone:
+        if ts is not None:
+            st.markdown(f"**Tone:** {ts.summary()}. Net tone = (positive − negative) / (positive + negative); "
+                        "above +0.2 reads positive, below −0.2 negative.")
+    else:
+        _points(s, q is not None)
 
 
 def render_confidence(p: ReadingPack, c: CaseState):
@@ -249,7 +276,8 @@ def render_confidence(p: ReadingPack, c: CaseState):
     st.title(f"10. {TITLE}")
     st.write("Provide an earnings-call transcript. The app splits it into management's prepared remarks and the Q&A, "
              "then scores how **confident management's language** is in each answer: how certain, specific and "
-             "direct the words are. Every point of the score comes from a listed word or rule that you can see.")
+             "direct the words are. Every point of the score comes from a listed word or rule that you can see. "
+             "Separately, it reads the **tone**: whether the news is told as good or bad.")
     with st.container(border=True):
         st.markdown("**Read this first: what the score does and does not mean**")
         st.markdown("\n".join(f"- {x}" for x in LIMITS))
@@ -289,6 +317,12 @@ def render_confidence(p: ReadingPack, c: CaseState):
     m3.metric("Gap: Q&A minus remarks", sgn(r.gap), help="Negative = the unscripted answers use less confident "
               "language than the scripted remarks.")
     m3.caption("compare with this company's earlier calls")
+    if ta.tone:
+        t1, t2, t3 = st.columns(3)
+        t1.markdown(f"**Tone:** {ta.tone.remarks.summary() if ta.tone.remarks else '-'}")
+        t2.markdown(f"**Tone:** {ta.tone.qa.summary() if ta.tone.qa else '-'}")
+        t3.caption("Tone (good or bad news) is separate from confidence (how certain the words are): "
+                   "'margins will fall to 11%' is confident and negative.")
     if r.gap is not None and r.gap <= -15:
         st.info("The answers use noticeably less confident language than the prepared remarks. That is common, "
                 "because scripted text is polished in advance, but a large gap is worth comparing with earlier calls "
