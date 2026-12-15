@@ -9,6 +9,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from evf.data.importer import history_exclusions
 from evf.config_loader import ReadingPack
 from evf.fundamentals.checks import checklist_links, classification, forecast_check, history_text
 from evf.fundamentals.ratios import CLOSING, MISSING, NA, NM, analyse_history, load_settings, sample_rows, is_financial_institution
@@ -57,7 +58,8 @@ def has_figures(c: CaseState) -> bool:
 def _data_section(c: CaseState):
     cur = (c.facts.get("currency") or "").strip()
     a, b = st.columns([1, 2])
-    units = a.selectbox("Units of the figures", UNITS, index=UNITS.index(c.fundamentals.get("units", "not stated")),
+    units = a.selectbox("Units of the figures", UNITS, index=UNITS.index(c.fundamentals.get("units", "not stated"))
+                        if c.fundamentals.get("units", "not stated") in UNITS else 0,
                         key=wkey(c, "m11", "units"))
     if units == "not stated":
         c.fundamentals.pop("units", None)
@@ -171,7 +173,11 @@ def render_fundamentals(p: ReadingPack, c: CaseState):
 
     st.subheader("1. The figures")
     _data_section(c)
-    fa = analyse_history(c.historicals, financial_institution=is_financial_institution(c.facts))
+    fa = analyse_history(c.historicals, financial_institution=is_financial_institution(c.facts),
+                         excluded=history_exclusions(c))
+    for i, why in sorted(history_exclusions(c).items()):
+        st.info(f"{fa.years[i]}: left out of the ratios and trends, {why}. The figures stay in the table.",
+                icon=":material/event_busy:")
     for w in fa.warnings:
         if w == load_settings().fi_note:
             st.info(w, icon=":material/account_balance:")

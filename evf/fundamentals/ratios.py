@@ -566,13 +566,32 @@ def is_financial_institution(facts: dict | None) -> bool:
     return (facts or {}).get("asset_type") == "financial_institution"
 
 
-def analyse_history(rows: list[dict], st: Settings | None = None, financial_institution: bool = False) -> Fundamentals:
+def _masked(d: Data, excluded: dict) -> Data:
+    """A copy of the figures with the excluded years blanked (for ratios only; the table itself is unchanged)."""
+    m = object.__new__(Data)
+    m.years, m.unknown, m.duplicates = d.years, d.unknown, d.duplicates
+    m.values = {k: [None if i in excluded else v for i, v in enumerate(vals)] for k, vals in d.values.items()}
+    return m
+
+
+def analyse_history(rows: list[dict], st: Settings | None = None, financial_institution: bool = False,
+                    excluded: dict | None = None) -> Fundamentals:
+    """excluded: {year column index: reason}, years the analyst chose to leave out (Company data, decisions C5 and
+    C6). Their ratios become n/m with the reason, and so does any ratio in another year that needed them (growth,
+    averages); trends then use the remaining years only. The figures themselves are never changed."""
     st = st or load_settings()
     d = Data(rows, st)
+    dm = _masked(d, excluded) if excluded else d
     ratios = {}
     for spec in st.ratios:
         fn = CALC[spec["id"]]
-        cells = [fn(d, i) for i in range(len(st.years))]
+        cells = [fn(dm, i) for i in range(len(st.years))]
+        if excluded:
+            full = [fn(d, i) for i in range(len(st.years))]
+            dep = "needs a year you left out (Company data, decisions C5 and C6)"
+            cells = [(_nm(excluded[i]) if i in excluded else
+                      _nm(dep) if c.status == MISSING and f.status != MISSING else c)
+                     if c.status != NA or i in excluded else c for i, (c, f) in enumerate(zip(cells, full))]
         needs = tuple(dict.fromkeys(n for c in cells for n in c.needs))
         if financial_institution and spec["id"] in st.fi_not_meaningful:
             cells = [c if c.status == NA else _nm(st.fi_reason) for c in cells]

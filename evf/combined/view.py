@@ -12,6 +12,7 @@ from statistics import mean
 
 import yaml
 
+from evf.data.importer import history_exclusions
 from evf.analysis import CaseAnalysis, apply_adjustments, method_inputs
 from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
@@ -363,7 +364,8 @@ def _call_pointers(view: CombinedView, st: CombinedSettings, case: CaseState) ->
 def build_combined(pack: ReadingPack, case: CaseState, an: CaseAnalysis | None,
                    st: CombinedSettings | None = None) -> CombinedView:
     st = st or load_combined_settings()
-    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts))
+    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts),
+                         excluded=history_exclusions(case))
     forecast = forecast_check(case, fa) if fa.has_data else []
     links = checklist_links(fa, pack.content["checklist"]) if fa.has_data else []
     lang = analyse_transcript(case.transcript)

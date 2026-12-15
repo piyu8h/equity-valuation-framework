@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
+from evf.data.importer import history_exclusions
 from evf.analysis import CaseAnalysis, illustrative_inputs
 from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
@@ -264,7 +265,8 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
                "This report was produced with an educational tool. It is not investment advice."], NOTE)
     sections.append(s)
 
-    for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an)):
+    for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
+              live_data_section(case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -312,7 +314,8 @@ def _ratio_text(cell, unit):
 
 def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
     """Appendix from page 11 (supplementary). Only when figures were entered; never affects any value."""
-    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts))
+    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts),
+                         excluded=history_exclusions(case))
     if not fa.has_data:
         return None
     units = (case.fundamentals or {}).get("units")
@@ -347,6 +350,50 @@ def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
                "belongs in the analyst's interpretation (Module 8).", NOTE)
     s.bullets([f"Module 5 check {lk.check_id} ({lk.title}): {lk.pattern}"
                for lk in checklist_links(fa, pack.content["checklist"])], NOTE)
+    return s
+
+
+def live_data_section(case: CaseState) -> Section | None:
+    """Appendix from Company data (live): the reproducibility stamp, the checks and the analyst's decisions."""
+    from evf.data import importer as I
+    stp = I.stamp(case)
+    if not stp:
+        return None
+    ld, d = case.live_data, I.case_draft(case)
+    s = Section(18, "Appendix: live company data, checks and decisions")
+    s.para(f"Data for {stp['symbol']} fetched {stp['fetched_at'][:16].replace('T', ' ')} UTC and frozen in this case "
+           f"{stp['frozen_at'][:16].replace('T', ' ')} UTC, with app version {stp['app_version']}"
+           + (f" (this report: {stp['app_version_now']})" if stp['app_version_now'] != stp['app_version'] else "")
+           + ". The same inputs, the same frozen data and the same app version give the same values. Yahoo figures "
+             "are unofficial.", FACT)
+    s.table(["Source", "Status", "Detail"], [list(x) for x in stp["sources"]], FACT)
+    rows = []
+    for k in d.checks:
+        dec = I.decision(case, k.id)
+        key = I.DECIDED_BY_PROPOSAL.get(k.id, k.id)
+        rows.append([k.id, k.title, {"flag": "flagged", "pass": "passed", "not_checked": "not checked"}[k.status],
+                     k.finding, (I.choice_label(key, dec["choice"]) + ": " + dec["reason"]) if dec else
+                     ("OPEN: no decision" if k.status == "flag" else "-")])
+    s.table(["Check", "Topic", "Result", "Finding", "Analyst's decision and reason"], rows, NOTE)
+    open_ = I.open_flags(case, d)
+    if open_:
+        s.para("Flags without a decision: " + ", ".join(f"{k.id} {k.title}" for k in open_)
+               + ". They stay open here until decided on the Company data page.", NOTE)
+    props = ld.get("proposals") or {}
+    lines = []
+    if props.get("beta") and I.chosen_beta(case, d):
+        b = I.chosen_beta(case, d)
+        lines.append(f"Beta: {b[1]} {b[0]:.2f} (reason: {props['beta']['reason']})")
+    r = I.chosen_r(case, d)
+    if r:
+        lines.append(f"Required return proposal: {r[0]:.2f}% ({r[1]})")
+    if props.get("d0"):
+        lines.append(f"D0: {I.choice_label('d0', props['d0']['choice'])} (reason: {props['d0']['reason']})")
+    s.bullets(lines, JUDGEMENT)
+    imp = ld.get("imported") or {}
+    names = {"facts": "Module 1 facts", "history": "page 11 history table", "inputs": "Module 7 starting values"}
+    s.bullets([f"Brought into the case: {names[g]} ({v['at'][:16].replace('T', ' ')} UTC)" for g, v in imp.items()
+               if g in names] or ["Nothing has been brought into the case from this data yet."], FACT)
     return s
 
 

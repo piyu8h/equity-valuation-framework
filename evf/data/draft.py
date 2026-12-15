@@ -23,7 +23,8 @@ class Check:
     status: str                  # flag | pass | not_checked
     finding: str
     why: str = ""
-    then: str = ""               # what the analyst will be able to do (A2b)
+    then: str = ""               # what the analyst can decide
+    data: dict = field(default_factory=dict)   # structured detail for the decision (years, items)
 
 
 @dataclass
@@ -263,32 +264,35 @@ def build_draft(raw: dict, st: DataSettings | None = None) -> Draft:
         dr.checks.append(Check("C4", "Book value", NOT_CHECKED, "Equity figures not reported for the latest year."))
 
     # ---- C5 one-off years
-    oneoff = []
+    oneoff, oneoff_years = [], []
     for yr in yrs:
         ni, pt, tx = (_val(raw, st.raw[k], yr) for k in ("net_income_row", "pre_tax_row", "tax_row"))
         if None not in (ni, pt, tx) and pt - tx and abs(ni - (pt - tx)) > lim["one_off_gap"] * abs(pt - tx):
             oneoff.append(f"{yr}: net income {_m(ni)} against pre-tax income less tax {_m(pt - tx)} "
                           f"({_m(ni - (pt - tx))} from outside continuing operations)")
+            oneoff_years.append(yr)
     dr.checks.append(Check("C5", "One-off year", FLAG if oneoff else PASS,
                            "; ".join(oneoff) + "." if oneoff else "Net income matches pre-tax income less tax each year.",
                            "Growth, ROE and payout for that year are distorted (ITC FY2025: about +147bn).",
-                           "Mark the year as one-off: it is then left out of averages and trends."))
+                           "Mark the year as one-off: it is then left out of averages and trends.",
+                           {"years": oneoff_years}))
 
     # ---- C6 structural break
-    breaks = []
+    breaks, break_years = [], []
     for line in ("Total assets", "Revenue"):
         v = [(_line(raw, st, line, y)[0], y) for y in yrs]
         for (a, _), (b, yb) in zip(v, v[1:]):
             if a and b and a > 0 and abs(b / a - 1) > lim["break_change"]:
                 breaks.append(f"{line.lower()} {b / a - 1:+.0%} in the year to {yb}")
+                break_years.append(yb)
     dr.checks.append(Check("C6", "Structural break", FLAG if breaks else PASS,
                            ("; ".join(breaks) + ".") if breaks else
                            f"No change above {lim['break_change']:.0%} in total assets or revenue.",
                            "Growth across a merger compares two different companies (HDFC Bank: assets +71%).",
-                           "Mark the break: trends then start after it."))
+                           "Mark the break: trends then start after it.", {"years": sorted(set(break_years))}))
 
     # ---- C7 unusual base year
-    unusual = []
+    unusual, unusual_items = [], {}
     if len(yrs) >= 3:
         def share(line, yr):
             a, r = _line(raw, st, line, yr)[0], _line(raw, st, "Revenue", yr)[0]
@@ -301,6 +305,7 @@ def build_draft(raw: dict, st: DataSettings | None = None) -> Draft:
                 med = statistics.median(hist)
                 if last > k * med or last < med / k:
                     unusual.append(f"{label} {_pct(last)} of revenue in the latest year against a median of {_pct(med)}")
+                    unusual_items[line] = med
 
         def wc(yr):
             ca, cash, cl, r = (_line(raw, st, n, yr)[0] for n in ("Current assets", "Cash", "Current liabilities",
@@ -314,7 +319,8 @@ def build_draft(raw: dict, st: DataSettings | None = None) -> Draft:
                                ("; ".join(unusual) + ".") if unusual else "The latest year looks like the earlier ones.",
                                "A model grows the latest year forever: an unusual year moves the value a lot "
                                "(Microsoft capex 35% of revenue against 18% before).",
-                               "Normalise to the median, or keep the year, with a reason."))
+                               "Normalise to the median, or keep the year, with a reason.",
+                               {"median_share": unusual_items}))
     else:
         dr.checks.append(Check("C7", "Unusual base year", NOT_CHECKED, "Fewer than three years to compare."))
 

@@ -11,7 +11,7 @@ import yaml
 from evf.calcs import models
 from evf.calcs.models import CalcResult, _num
 
-PROVENANCE = ["User-provided", "External source", "Calculated", "Illustrative assumption"]
+PROVENANCE = ["User-provided", "External source", "External source (live)", "Calculated", "Illustrative assumption"]
 
 
 @dataclass

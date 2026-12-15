@@ -1,6 +1,6 @@
 # Stage 5 - Scenario test results (generated)
 
-Generated 2026-12-15 14:16 by `tools/run_scenarios.py` in 19 s. Do not edit by hand: re-run `run_scenario_tests.bat` to refresh it.
+Generated 2026-12-15 23:05 by `tools/run_scenarios.py` in 12 s. Do not edit by hand: re-run `run_scenario_tests.bat` to refresh it.
 
 **Overall: 130 checks passed, 0 failed.** All five scenarios ran one after another in ONE app session, with New analysis + confirmation between each.
 
@@ -43,9 +43,9 @@ Primary estimate (Dividend discount model) 46.22 vs illustrative market price 52
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID d6d4fe55e563 |
+| Starts from an empty case | PASS | case ID d4c9b9a46060 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | d6d4fe55e563 -> 25ed32c9bcc6 |
+| Practice case loaded into a NEW case ID | PASS | d4c9b9a46060 -> 5567cc63ba1f |
 | Company shown in sidebar | PASS | Steadfast Consumer Brands (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -65,7 +65,7 @@ Primary estimate (Dividend discount model) 46.22 vs illustrative market price 52
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID a5717b1bff15 |
+| After confirming: new empty case | PASS | new case ID bd3c487732a1 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -99,9 +99,9 @@ Primary estimate (Free cash flow to the firm) 22.02 vs illustrative market price
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID a5717b1bff15 |
+| Starts from an empty case | PASS | case ID bd3c487732a1 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | a5717b1bff15 -> 54fa9d25e2fb |
+| Practice case loaded into a NEW case ID | PASS | bd3c487732a1 -> 0dc74c5b4d90 |
 | Company shown in sidebar | PASS | Nimbus Cloud Software (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -121,7 +121,7 @@ Primary estimate (Free cash flow to the firm) 22.02 vs illustrative market price
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 9710fd9363f4 |
+| After confirming: new empty case | PASS | new case ID e4a7e980a744 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -155,9 +155,9 @@ Primary estimate (Sum-of-the-parts) 40.00 vs illustrative market price 21.00: +9
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 9710fd9363f4 |
+| Starts from an empty case | PASS | case ID e4a7e980a744 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 9710fd9363f4 -> cc49d15523aa |
+| Practice case loaded into a NEW case ID | PASS | e4a7e980a744 -> 66393038939b |
 | Company shown in sidebar | PASS | Meridian Industries Group (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -177,7 +177,7 @@ Primary estimate (Sum-of-the-parts) 40.00 vs illustrative market price 21.00: +9
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 4dcfa71386c4 |
+| After confirming: new empty case | PASS | new case ID d317c52edf97 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -210,9 +210,9 @@ Primary estimate (Liquidation value) 0.00 vs illustrative market price 1.10: -10
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 4dcfa71386c4 |
+| Starts from an empty case | PASS | case ID d317c52edf97 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 4dcfa71386c4 -> bcc9c1fc2d8c |
+| Practice case loaded into a NEW case ID | PASS | d317c52edf97 -> 0fc3375f0de3 |
 | Company shown in sidebar | PASS | Harbor Steel Works (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -232,7 +232,7 @@ Primary estimate (Liquidation value) 0.00 vs illustrative market price 1.10: -10
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 681b28fd9c68 |
+| After confirming: new empty case | PASS | new case ID 2f77657d3b18 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -267,9 +267,9 @@ Primary estimate (Free cash flow to the firm) 40.78 vs illustrative market price
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 681b28fd9c68 |
+| Starts from an empty case | PASS | case ID 2f77657d3b18 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 681b28fd9c68 -> a727395fb1c5 |
+| Practice case loaded into a NEW case ID | PASS | 2f77657d3b18 -> e0e5fd261721 |
 | Company shown in sidebar | PASS | Brightline Logistics (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -289,7 +289,7 @@ Primary estimate (Free cash flow to the firm) 40.78 vs illustrative market price
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID cf31812042f3 |
+| After confirming: new empty case | PASS | new case ID 51b257951c3d |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |

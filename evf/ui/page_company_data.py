@@ -1,8 +1,8 @@
-"""Company data (live), stage A2a: fetch a real company, run the checks, show proposals with their evidence.
+"""Company data (live): fetch a real company (A2a), then freeze it into the case, decide on the checks and bring
+figures in, group by group (A2b). Design: docs/18_a2_live_data_design.md.
 
-READ-ONLY: nothing on this page changes the case (bringing figures in is stage A2b). Fetched data is held in this
-browser session's memory only (protocol P3): never written to disk, never shared between users, and erased by
-New analysis like everything else. Design: docs/18_a2_live_data_design.md.
+Nothing enters the case without a click. Fetched data is held in this browser session's memory only (protocol P3)
+until the user clicks Freeze; then it is part of the case (and of a saved case file), so the valuation reproduces.
 """
 from __future__ import annotations
 
@@ -11,35 +11,40 @@ import time
 import pandas as pd
 import streamlit as st
 
+from evf.analysis import selected_methods
+from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
+from evf.data import importer as I
 from evf.data import sources as S
 from evf.data.draft import FLAG, PASS, Draft, build_draft
 from evf.data.fetch import clean_ticker, fetch_company
 from evf.data.settings import load_settings
 from evf.session.state import CaseState
-from evf.ui.common import wkey
+from evf.ui.common import go, prov_badge, replace_table, wkey
 from evf.ui.page_combined import md
 
 TITLE = "Company data (live)"
 MEMORY_KEY = "live_data"          # {symbol: {"at": epoch seconds, "raw": dict}}; not case data, erased by reset
 CURRENT_KEY = "live_data_current"
+LIVE_MODE_KEY = "live_data_fetch_mode"   # True: show the fetch form although the case has frozen data
 HOW = [
-    "**Read-only for now (stage A2a).** Nothing on this page enters your case. Bringing figures into the case, with "
-    "a button for each group, comes in the next stage (A2b).",
+    "**Three steps.** Fetch a ticker and look at the draft. Freeze it into your case. Then decide on each flag and "
+    "bring figures in, one group at a time: Module 1 facts, the page 11 history table, Module 7 starting values.",
     "**Sources.** Prices, statements and dividends from Yahoo Finance through the yfinance library: *unofficial*, "
     "free, and sometimes wrong, which is why the checks exist. 10-year government bond yields from FRED (US Federal "
     "Reserve data). Equity risk premiums from Damodaran's annual table, stored with its date.",
     "**Honest requests.** The app names itself to every source and never disguises itself as a web browser. Yahoo "
     "refuses its company-summary figures (its own beta, book value per share, sector) to such a client, and the app "
     "accepts that: it calculates beta itself and works from the statements.",
-    "**On the website, Yahoo refuses.** Yahoo limits shared cloud servers like the website's, so live company data "
-    "works with the app on your computer (`run_app.bat`). Bond yields (FRED) work on both.",
-    "**Checks flag, never correct.** Ten checks built from the real-data audit (doc 16) show what needs your decision. "
-    "No number is changed or filled in.",
-    "**Proposals, not defaults.** Beta, the required return, the current dividend and growth history are shown with "
-    "their evidence. You decide what to use.",
-    "**Nothing is stored.** Fetched data is kept in this browser session's memory for up to an hour, never written to "
-    "disk and never shared with other users. *New analysis* erases it.",
+    "**On the website, Yahoo refuses.** Yahoo limits shared cloud servers like the website's, so fetching works with "
+    "the app on your computer (`run_app.bat`). A case saved after freezing carries its data: open it on the website "
+    "and everything below works there too.",
+    "**Checks flag, never correct.** Ten checks built from the real-data audit (doc 16). Each flag needs your "
+    "decision and a reason; an open flag stays visible in the report.",
+    "**Only observed figures are brought in.** Growth rates, expected ROE and WACC are your judgements: never filled "
+    "in. Beta, the required return and D0 are proposals you choose between, with a reason.",
+    "**Stored only when you freeze.** Before that, fetched data sits in this session's memory for up to an hour. "
+    "After freezing it is part of your case: *Save case* writes it to your file; *New analysis* erases it.",
     "Educational tool. Not investment advice.",
 ]
 
@@ -48,7 +53,7 @@ def memory() -> dict:
     return st.session_state.setdefault(MEMORY_KEY, {})
 
 
-def get_draft(symbol: str, refresh: bool = False, fetcher=None) -> tuple[Draft, float]:
+def get_draft(symbol: str, refresh: bool = False, fetcher=None) -> tuple[Draft, float, dict]:
     """The draft for a ticker: from this session's memory if fetched within keep_minutes, else fetched now."""
     st_ = load_settings()
     mem = memory()
@@ -56,13 +61,18 @@ def get_draft(symbol: str, refresh: bool = False, fetcher=None) -> tuple[Draft, 
     if refresh or not hit or time.time() - hit["at"] > st_.keep_minutes * 60:
         raw = (fetcher or fetch_company)(symbol, st_)
         hit = mem[symbol] = {"at": time.time(), "raw": raw}
-    return build_draft(hit["raw"], st_), hit["at"]
+    return build_draft(hit["raw"], st_), hit["at"], hit["raw"]
 
 
 def _fmt(v, d=2):
     return "-" if v is None else f"{v:,.{d}f}"
 
 
+def _when(iso: str) -> str:
+    return (iso or "")[:16].replace("T", " ") + " UTC"
+
+
+# ---------------- shared views ----------------
 def _sources(d: Draft):
     df = pd.DataFrame([{"Source": s["Source"], "Status": s["status"], "Detail": s["detail"], "Link": s["link"] or None}
                        for s in d.sources])
@@ -70,29 +80,8 @@ def _sources(d: Draft):
                  column_config={"Link": st.column_config.LinkColumn("Link", display_text="open")})
 
 
-def _checks(c: CaseState, d: Draft):
-    flags = d.flags
-    st.subheader(f"Checks: {len(flags)} of {len(d.checks)} need your decision")
-    st.caption("Each flag will need your answer when figures are brought into the case (next stage), or it stays "
-               "visible in the report. Checks never change a number.")
-    for k in flags:
-        with st.container(border=True):
-            st.markdown(f":orange-badge[{k.id}] **{k.title}**")
-            st.markdown(md(k.finding))
-            if k.why:
-                st.caption("Why it matters: " + k.why)
-            if k.then:
-                st.caption("Your choice in the next stage: " + k.then)
-    rest = [k for k in d.checks if k.status != FLAG]
-    if rest:
-        with st.expander(f"Passed or not checked ({len(rest)})", icon=":material/task_alt:"):
-            for k in rest:
-                badge = ":green-badge[passed]" if k.status == PASS else ":gray-badge[not checked]"
-                st.markdown(f"{badge} **{k.id} {k.title}.** {md(k.finding)}")
-
-
 def _history(d: Draft):
-    st.subheader("Statements: draft for the page 11 history table")
+    st.subheader("The statements (as fetched)")
     if not d.years:
         st.info("No statements were returned.")
         return
@@ -108,68 +97,69 @@ def _history(d: Draft):
         st.caption(md(n))
 
 
-def _proposals(d: Draft):
-    st.subheader("Proposals, with their evidence")
-    st.caption("Proposals, never defaults: in the next stage you accept, change or reject each one, with a reason.")
-    with st.container(border=True):
-        st.markdown("**Beta** (calculated by the app)")
-        if d.beta:
-            sh = d.beta.get("short")
-            st.dataframe(pd.DataFrame([
-                {"Measure": "5-year weekly beta", "Value": _fmt(d.beta["beta"]),
-                 "Evidence": f"{d.beta['n']} weeks against the {d.beta['index']}, {d.beta['from']} to {d.beta['to']}"},
-                {"Measure": "Standard error", "Value": _fmt(d.beta["se"]),
-                 "Evidence": "about 95% range: " + f"{d.beta['beta'] - 2 * d.beta['se']:.2f} to "
-                             f"{d.beta['beta'] + 2 * d.beta['se']:.2f}"},
-                {"Measure": "R²", "Value": _fmt(d.beta["r2"]), "Evidence": "share of weekly moves the index explains"},
-                {"Measure": "2-year weekly beta", "Value": _fmt(sh["beta"]) if sh else "-",
-                 "Evidence": "recent period, for comparison"},
-                {"Measure": "Adjusted beta (Blume)", "Value": _fmt(d.beta["adjusted"]),
-                 "Evidence": "0.67 x 5-year beta + 0.33: pulls towards 1"}]), hide_index=True, width="stretch")
-        else:
-            st.write("Beta " + d.beta_note + ".")
-    with st.container(border=True):
-        st.markdown("**Required return on equity** (CAPM)")
-        k = d.cost_of_equity
-        if k:
-            st.dataframe(pd.DataFrame([
-                {"Part": "10-year government bond yield", "Value": f"{k['bond']['value']:.2f}%",
-                 "Evidence": f"{k['bond']['label']}, {k['bond']['date']} (FRED {k['bond']['series']})"},
-                {"Part": "less sovereign default spread", "Value": f"{k['spread']:.2f}%",
-                 "Evidence": f"{k['country']}: country risk is already in the premium below"},
-                {"Part": "= risk-free rate", "Value": f"{k['rf']:.2f}%", "Evidence": "calculated"},
-                {"Part": "Equity risk premium", "Value": f"{k['erp']:.2f}%", "Evidence": k["erp_source"]},
-                {"Part": "r with 5-year beta", "Value": f"{k['r_raw']:.2f}%", "Evidence": "risk-free + beta x premium"},
-                {"Part": "r with adjusted beta", "Value": f"{k['r_adj']:.2f}%", "Evidence": "risk-free + beta x premium"},
-            ]), hide_index=True, width="stretch")
-        else:
-            st.write("Required return " + d.cost_note + ".")
-    a, b = st.columns(2)
-    with a.container(border=True):
-        st.markdown("**Current dividend D0** (paid in the last 12 months)")
-        if d.d0 and d.d0["payments"]:
-            st.markdown(f"**{d.d0['total']:,.2f} {d.d0['currency']}** per share, from {len(d.d0['payments'])} "
-                        f"payment(s) in the 12 months to {d.d0['to']}:")
-            st.dataframe(pd.DataFrame(d.d0["payments"], columns=["Date (ex-dividend)", "Per share"]), hide_index=True,
-                         width="stretch")
-        else:
-            st.write("No dividends paid in the last 12 months.")
-    with b.container(border=True):
-        st.markdown("**Growth and payout history**")
-        if d.growth:
-            st.dataframe(pd.DataFrame(d.growth), hide_index=True, width="stretch")
-        if d.payout:
-            p = d.payout
-            st.caption(f"Payout in the year to {p['year']}: dividends {p['dividends']:.0%} of net income"
-                       + (f", buybacks {p['buybacks']:.0%}, total {p['total']:.0%}." if p["buybacks_reported"] else
-                          "; no buybacks reported.")
-                       + (" A dividend-only model misses the buybacks." if p["buybacks"] > 0.05 else ""))
+def _beta_table(d: Draft):
+    sh = d.beta.get("short")
+    st.dataframe(pd.DataFrame([
+        {"Measure": "5-year weekly beta", "Value": _fmt(d.beta["beta"]),
+         "Evidence": f"{d.beta['n']} weeks against the {d.beta['index']}, {d.beta['from']} to {d.beta['to']}"},
+        {"Measure": "Standard error", "Value": _fmt(d.beta["se"]),
+         "Evidence": f"about 95% range: {d.beta['beta'] - 2 * d.beta['se']:.2f} to {d.beta['beta'] + 2 * d.beta['se']:.2f}"},
+        {"Measure": "R²", "Value": _fmt(d.beta["r2"]), "Evidence": "share of weekly moves the index explains"},
+        {"Measure": "2-year weekly beta", "Value": _fmt(sh["beta"]) if sh else "-", "Evidence": "recent period"},
+        {"Measure": "Adjusted beta (Blume)", "Value": _fmt(d.beta["adjusted"]),
+         "Evidence": "0.67 x 5-year beta + 0.33: pulls towards 1"}]), hide_index=True, width="stretch")
 
 
+def _capm_table(d: Draft):
+    k = d.cost_of_equity
+    st.dataframe(pd.DataFrame([
+        {"Part": "10-year government bond yield", "Value": f"{k['bond']['value']:.2f}%",
+         "Evidence": f"{k['bond']['label']}, {k['bond']['date']} (FRED {k['bond']['series']})"},
+        {"Part": "less sovereign default spread", "Value": f"{k['spread']:.2f}%",
+         "Evidence": f"{k['country']}: country risk is already in the premium below"},
+        {"Part": "= risk-free rate", "Value": f"{k['rf']:.2f}%", "Evidence": "calculated"},
+        {"Part": "Equity risk premium", "Value": f"{k['erp']:.2f}%", "Evidence": k["erp_source"]},
+        {"Part": "r with 5-year beta", "Value": f"{k['r_raw']:.2f}%", "Evidence": "risk-free + beta x premium"},
+        {"Part": "r with adjusted beta", "Value": f"{k['r_adj']:.2f}%", "Evidence": "risk-free + beta x premium"},
+    ]), hide_index=True, width="stretch")
+
+
+def _growth(d: Draft):
+    if d.growth:
+        st.dataframe(pd.DataFrame(d.growth), hide_index=True, width="stretch")
+    if d.payout:
+        p = d.payout
+        st.caption(f"Payout in the year to {p['year']}: dividends {p['dividends']:.0%} of net income"
+                   + (f", buybacks {p['buybacks']:.0%}, total {p['total']:.0%}." if p["buybacks_reported"] else
+                      "; no buybacks reported.")
+                   + (" A dividend-only model misses the buybacks." if p["buybacks"] > 0.05 else ""))
+    st.caption("Shown as evidence only: growth rates are your judgement and are never brought in.")
+
+
+def _check_card(k, body=None):
+    with st.container(border=True):
+        st.markdown(f":orange-badge[{k.id}] **{k.title}**")
+        st.markdown(md(k.finding))
+        if k.why:
+            st.caption("Why it matters: " + k.why)
+        if body:
+            body()
+
+
+def _passed(d: Draft):
+    rest = [k for k in d.checks if k.status != FLAG]
+    if rest:
+        with st.expander(f"Passed or not checked ({len(rest)})", icon=":material/task_alt:"):
+            for k in rest:
+                badge = ":green-badge[passed]" if k.status == PASS else ":gray-badge[not checked]"
+                st.markdown(f"{badge} **{k.id} {k.title}.** {md(k.finding)}")
+
+
+# ---------------- live (not yet frozen) ----------------
 def _connection_test():
     with st.expander("Connection test (do the sources answer this server?)", icon=":material/network_check:"):
-        st.caption("A small request to each source. On the website, Yahoo may refuse the shared server; if so, use "
-                   "the app on your computer, save the case and load it here (decision D5 of doc 18).")
+        st.caption("A small request to each source. On the website, Yahoo refuses the shared server; use the app on "
+                   "your computer, freeze and save the case, and open it here (decision D5 of doc 18).")
         if st.button("Test the connections", key="live_probe"):
             st_ = load_settings()
             rows = []
@@ -186,14 +176,7 @@ def _connection_test():
             st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
 
 
-def render_company_data(p: ReadingPack, c: CaseState):
-    st.caption("Supplementary · stage A2a · read-only")
-    st.title(TITLE)
-    st.markdown("Look up a real company: the app fetches its figures, checks them and proposes inputs with their "
-                "evidence. **Nothing here changes your case yet.**")
-    with st.expander("How this works (1-minute read)", icon=":material/info:"):
-        for h in HOW:
-            st.markdown("- " + h)
+def _live(c: CaseState):
     with st.form(wkey(c, "live_form")):
         a, b = st.columns([3, 1], vertical_alignment="bottom")
         text = a.text_input("Ticker", value=st.session_state.get(CURRENT_KEY, ""), placeholder="e.g. ITC.NS or MSFT",
@@ -201,7 +184,6 @@ def render_company_data(p: ReadingPack, c: CaseState):
                                  "ticker, for example MSFT.")
         go_ = b.form_submit_button("Fetch", type="primary", width="stretch")
     symbol = st.session_state.get(CURRENT_KEY)
-    refresh = False
     if go_:
         symbol = clean_ticker(text)
         if not symbol:
@@ -212,15 +194,15 @@ def render_company_data(p: ReadingPack, c: CaseState):
         _connection_test()
         return
     with st.spinner(f"Fetching {symbol} (10-20 seconds: one request at a time to each source)..."):
-        d, at = get_draft(symbol, refresh=refresh)
+        d, at, raw = get_draft(symbol)
     if not d.ok:
         why = (d.sources[0]["detail"] if d.sources else "").lower()
         if "refused" in why or "limiting" in why:
             st.error(f"Yahoo refused this request for **{symbol}**. Yahoo limits shared cloud servers, such as the one "
                      "the website runs on, and the app does not get around a refusal.")
-            st.info("**Use the app on your computer** (double-click `run_app.bat`): there, Yahoo answers. From the next "
-                    "stage (A2b), a case saved on your computer carries its fetched figures, so you can open it here on "
-                    "the website (decision D5 of doc 18).", icon=":material/computer:")
+            st.info("**Use the app on your computer** (double-click `run_app.bat`): there, Yahoo answers. Freeze the "
+                    "data into your case, save the case, and open it here on the website: the frozen data travels "
+                    "with it (decision D5 of doc 18).", icon=":material/computer:")
         else:
             st.error(f"Could not fetch **{symbol}**. Check the ticker (Indian shares need .NS or .BO). Details below.")
         _sources(d)
@@ -230,16 +212,237 @@ def render_company_data(p: ReadingPack, c: CaseState):
     st.header(f"{name} ({symbol})")
     age = int((time.time() - at) / 60)
     a, b = st.columns([4, 1], vertical_alignment="center")
-    a.caption(f"Fetched {d.fetched_at[:16].replace('T', ' ')} UTC ({'just now' if age < 1 else f'{age} min ago'}). "
-              "Yahoo figures are unofficial. Kept in this session's memory only.")
+    a.caption(f"Fetched {_when(d.fetched_at)} ({'just now' if age < 1 else f'{age} min ago'}). Yahoo figures are "
+              "unofficial. In this session's memory only: not in your case yet.")
     if b.button("Fetch again", key=wkey(c, "live_refresh"), icon=":material/refresh:"):
         get_draft(symbol, refresh=True)
         st.rerun()
+    with st.container(border=True):
+        st.markdown("**Step 1. Freeze this data into your case**")
+        st.caption("Freezing stores the data exactly as fetched in your case, so the valuation can be reproduced "
+                   "later and the case can be opened on the website. It does not change any module yet.")
+        ok = True
+        if I.frozen(c):
+            ld = c.live_data
+            ok = st.checkbox(f"Replace the data frozen for {ld['symbol']} on {_when(ld['frozen_at'])}: its decisions "
+                             "are cleared (anything already brought into the modules stays).", key=wkey(c, "refreeze"))
+        if st.button("Freeze into my case", type="primary", key=wkey(c, "freeze"), disabled=not ok,
+                     icon=":material/ac_unit:"):
+            I.freeze(c, raw)
+            st.session_state.pop(LIVE_MODE_KEY, None)
+            st.rerun()
     with st.expander("Sources", icon=":material/dataset:", expanded=any(s["status"] != "fetched" for s in d.sources)):
         _sources(d)
     st.dataframe(pd.DataFrame(d.company, columns=["Item", "Value", "Source"]), hide_index=True, width="stretch")
-    _checks(c, d)
+    flags = d.flags
+    st.subheader(f"Checks: {len(flags)} of {len(d.checks)} flagged")
+    st.caption("After freezing, each flag asks for your decision and a reason.")
+    for k in flags:
+        _check_card(k)
+    _passed(d)
+    st.subheader("Proposals, with their evidence")
+    if d.beta:
+        _beta_table(d)
+    if d.cost_of_equity:
+        _capm_table(d)
+    _growth(d)
     _history(d)
-    _proposals(d)
     _connection_test()
+
+
+# ---------------- frozen: decisions and bringing figures in ----------------
+def _decision_form(c: CaseState, cid: str, label: str, options: list, current: dict | None, store):
+    keys = [o for o, _ in options]
+    with st.form(wkey(c, "dec", cid)):
+        pick = st.radio(label, keys, index=keys.index(current["choice"]) if current and current["choice"] in keys else 0,
+                        format_func=lambda x: dict(options)[x], key=wkey(c, "dec_pick", cid))
+        why = st.text_input("Your reason (required)", value=(current or {}).get("reason", ""),
+                            key=wkey(c, "dec_why", cid))
+        if st.form_submit_button("Save decision" if not current else "Change decision"):
+            if not why.strip():
+                st.error("Please give a reason: it goes into the report.")
+            else:
+                store(pick, why)
+                st.rerun()
+    if current:
+        st.success(f"Decided: {dict(options).get(current['choice'], current['choice'])}. Reason: {current['reason']}",
+                   icon=":material/check_circle:")
+
+
+def _checks_frozen(c: CaseState, d: Draft):
+    flags = d.flags
+    open_ = I.open_flags(c, d)
+    st.subheader(f"Step 2. Your decisions: {len(flags) - len(open_)} of {len(flags)} flags decided")
+    st.caption("Each decision needs a reason and goes into the report. An open flag stays visible there.")
+    for k in flags:
+        def body(k=k):
+            if k.id in I.DECIDED_BY_PROPOSAL:
+                dec = I.decision(c, k.id)
+                st.caption("Decided with the " + ("beta" if k.id == "C2" else "D0") + " proposal in step 3.")
+                if dec:
+                    st.success(f"Decided: {I.choice_label(I.DECIDED_BY_PROPOSAL[k.id], dec['choice'])}. "
+                               f"Reason: {dec['reason']}", icon=":material/check_circle:")
+                return
+            _decision_form(c, k.id, "Your decision", I.CHOICES[k.id], I.decision(c, k.id),
+                           lambda ch, why, cid=k.id: I.decide(c, cid, ch, why))
+        _check_card(k, body)
+    _passed(d)
+
+
+def _proposals_frozen(c: CaseState, d: Draft):
+    st.subheader("Step 3. Proposals: choose, with a reason")
+    props = c.live_data.get("proposals") or {}
+    with st.container(border=True):
+        st.markdown("**Beta** (calculated by the app from weekly prices)")
+        if d.beta:
+            _beta_table(d)
+            opts = [o for o in I.PROPOSAL_CHOICES["beta"] if o[0] != "b2" or d.beta.get("short")]
+            _decision_form(c, "beta", "Use", opts, props.get("beta"), lambda ch, why: I.choose(c, "beta", ch, why))
+        else:
+            st.write("Beta " + d.beta_note + ".")
+    with st.container(border=True):
+        st.markdown("**Required return on equity** (CAPM)")
+        if d.cost_of_equity:
+            _capm_table(d)
+            r = I.chosen_r(c, d)
+            if r:
+                st.markdown(f"With your beta choice: **r = {r[0]:.2f}%**. It is brought into Module 7 with the "
+                            "starting values (step 4), tagged *Calculated*.")
+            else:
+                st.caption("Choose a beta above to get the required return.")
+        else:
+            st.write("Required return " + d.cost_note + ".")
+    with st.container(border=True):
+        st.markdown("**Current dividend D0**")
+        if d.d0 and d.d0["payments"]:
+            st.dataframe(pd.DataFrame(d.d0["payments"], columns=["Date (ex-dividend)", "Per share"]), hide_index=True,
+                         width="stretch")
+            st.caption(f"Paid in the 12 months to {d.d0['to']}: {d.d0['total']:,.2f} {d.d0['currency']} per share.")
+            _decision_form(c, "d0", "Use", I.PROPOSAL_CHOICES["d0"], props.get("d0"),
+                           lambda ch, why: I.choose(c, "d0", ch, why))
+        else:
+            st.write("No dividends paid in the last 12 months (or the history could not be fetched): no D0 proposed.")
+    with st.container(border=True):
+        st.markdown("**Growth and payout history**")
+        _growth(d)
+
+
+def _bring_in(p: ReadingPack, c: CaseState, d: Draft):
+    st.subheader("Step 4. Bring figures into your case")
+    st.caption("One button per group. Each tags what it brings: *External source (live)* for fetched figures, "
+               "*Calculated* for figures derived from them. You can change anything afterwards in the module.")
+    imp = c.live_data.get("imported") or {}
+
+    def done(group):
+        if group in imp:
+            st.caption(f"Last brought in {_when(imp[group]['at'])}.")
+
+    # 1 Module 1 facts
+    with st.container(border=True):
+        st.markdown("**Module 1: company, currency and share price**")
+        fv = I.facts_values(c)
+        st.dataframe(pd.DataFrame([(k.replace("_", " "), str(v)) for k, v in fv.items()], columns=["Fact", "Value"]),
+                     hide_index=True, width="stretch")
+        st.caption("Industry and the valuation date stay yours to enter (Yahoo's sector is refused to an honest client).")
+        if st.button("Bring into Module 1", key=wkey(c, "imp_facts")):
+            for k, v in fv.items():
+                c.facts[k] = v
+                st.session_state.pop(wkey(c, k), None)
+            I.mark_imported(c, "facts")
+            st.rerun()
+        done("facts")
+    # 2 page 11 history
+    with st.container(border=True):
+        st.markdown("**Page 11 and Module 7: the history table**")
+        rows, units = I.history_values(c, d)
+        st.caption(f"{len(d.years)} fiscal years, in {units}. Figures are copied as fetched"
+                   + (" and converted at the fetched rate (your C1 decision)" if rows and "converted" in rows[0]["Note"]
+                      else "")
+                   + ". Years you mark under C5 or C6 are left out of page 11's ratios and trends.")
+        has = any(any(v not in (None, "") for k, v in r.items() if k not in ("Line item", "Provenance", "Note"))
+                  for r in c.historicals or [])
+        ok = True
+        if has and "history" not in imp:
+            ok = st.checkbox("Replace the figures already in the history table", key=wkey(c, "imp_hist_ok"))
+        if st.button("Bring into the history table", key=wkey(c, "imp_hist"), disabled=not ok):
+            c.historicals = rows
+            c.fundamentals = {**(c.fundamentals or {}), "units": I.HISTORY_UNITS}
+            st.session_state.pop(wkey(c, "m11", "units"), None)
+            replace_table(c, "historicals")
+            I.mark_imported(c, "history")
+            st.rerun()
+        done("history")
+    # 3 Module 7 starting values
+    with st.container(border=True):
+        st.markdown("**Module 7: starting values for your selected methods**")
+        vals, skipped = I.starting_values(c, d)
+        sel = selected_methods(c)
+        labels = {}
+        for m in R.CALCULATORS:
+            for mode in R.CALCULATORS[m].modes:
+                for s in R.CALCULATORS[m].specs(mode):
+                    labels.setdefault(f"metric:{mode}" if s.key == "metric" else s.key, s.label)
+        st.dataframe(pd.DataFrame([{"Input": labels.get(k, k), "Value": f"{v[0]:,.4f}", "Tag": v[1], "Source": v[2]}
+                                   for k, v in vals.items()]), hide_index=True, width="stretch")
+        for s in skipped:
+            st.warning(s, icon=":material/block:")
+        st.caption("Latest fiscal year only: amounts in millions, shares in millions, per-share figures in the share "
+                   "price currency. Never brought in: growth rates, years of high growth, expected ROE, WACC.")
+        if not sel:
+            st.info("Choose your methods in Module 6 first: the values go into the selected calculators only.")
+            if st.button("Go to Module 6", key=wkey(c, "imp_to_m6")):
+                go("m6")
+                st.rerun()
+        else:
+            st.caption("Goes into: " + ", ".join(R.CALCULATORS[m].title for m in sel)
+                       + ". Inputs already entered for these are replaced where a fetched value exists.")
+            if st.button("Bring into Module 7", key=wkey(c, "imp_inputs"), type="primary"):
+                written = I.apply_starting_values(c, vals, sel, lambda m, mode: R.CALCULATORS[m].specs(mode))
+                for m, mode, _ in written:
+                    st.session_state.pop(wkey(c, "params", m, mode), None)
+                    st.session_state.pop(wkey(c, "params", m, mode) + ":base", None)
+                I.mark_imported(c, "inputs", [f"{m}:{k}" for m, _, k in written])
+                st.rerun()
+        done("inputs")
+        if "inputs" in imp and st.button("Open Module 7", key=wkey(c, "imp_to_m7"), icon=":material/arrow_forward:"):
+            go("m7")
+            st.rerun()
+
+
+def _frozen(p: ReadingPack, c: CaseState):
+    ld = c.live_data
+    d = I.case_draft(c)
+    name = next((v for k, v, _ in d.company if k == "Name"), ld["symbol"])
+    st.header(f"{name} ({ld['symbol']})")
+    a, b = st.columns([4, 1], vertical_alignment="center")
+    a.markdown(prov_badge("External source (live)") + f" Frozen in this case {_when(ld['frozen_at'])} (fetched "
+               f"{_when(ld['fetched_at'])}, app {ld.get('app_version')}). Shown from the case: no new request is made.")
+    if b.button("Fetch fresh data", key=wkey(c, "to_live"), icon=":material/refresh:"):
+        st.session_state[LIVE_MODE_KEY] = True
+        st.session_state[CURRENT_KEY] = ld["symbol"]
+        st.rerun()
+    with st.expander("Sources", icon=":material/dataset:"):
+        _sources(d)
+    st.dataframe(pd.DataFrame(d.company, columns=["Item", "Value", "Source"]), hide_index=True, width="stretch")
+    _checks_frozen(c, d)
+    _proposals_frozen(c, d)
+    _bring_in(p, c, d)
+    _history(d)
+
+
+def render_company_data(p: ReadingPack, c: CaseState):
+    st.caption("Supplementary · live company data")
+    st.title(TITLE)
+    st.markdown("Look up a real company, check its figures, decide on each flag and bring the figures into your "
+                "case. **Nothing enters your case without a click.**")
+    with st.expander("How this works (1-minute read)", icon=":material/info:"):
+        for h in HOW:
+            st.markdown("- " + h)
+    if I.frozen(c) and not st.session_state.get(LIVE_MODE_KEY):
+        _frozen(p, c)
+    else:
+        if I.frozen(c) and st.button("Back to the frozen data", key=wkey(c, "to_frozen"), icon=":material/ac_unit:"):
+            st.session_state.pop(LIVE_MODE_KEY, None)
+            st.rerun()
+        _live(c)
     st.caption("Educational tool. Not investment advice.")

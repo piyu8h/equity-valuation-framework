@@ -166,3 +166,42 @@ because the risk-premium table is dated January 2026; refreshing that table is a
 the freshly restarted server; FRED answered (10 seconds). So, as decided (D5): live Yahoo data works with the app on
 your computer, and the website explains this instead of retrying. From A2b, a case saved on your computer carries its
 frozen data to the website. No proxy or disguise will be used.
+
+## 12. A2b as built (15 December 2026)
+
+**What it does.** After a fetch, *Freeze into my case* stores the data exactly as fetched in the case (and in a saved
+case file). From then on the page shows the frozen data and makes no new request; *Fetch fresh data* goes back to the
+live view, and freezing again clears the decisions (anything already brought into modules stays).
+
+| Step | What you do | What changes in the case |
+|---|---|---|
+| 2. Decisions | For each flag: pick a choice and give a reason (required) | Recorded with the time. C10 *confirm* also sets Module 2's asset type to financial institution. C2 and C3 are decided by the beta and D0 choices |
+| 3. Proposals | Choose beta (5-year, 2-year, adjusted) and D0 (last 12 months, fiscal year, cash-flow statement), with a reason | Recorded; r = risk-free + your beta x premium |
+| 4a. Module 1 | *Bring into Module 1* | Name, ticker, exchange, currency, country, listed, price, its source and date. Industry and valuation date stay yours |
+| 4b. History | *Bring into the history table* | Page 11 / Module 7 history replaced (asks first if it had figures), tagged *External source (live)*, units millions |
+| 4c. Module 7 | *Bring into Module 7* | Latest-year values into the selected methods only: shares, r, D0, net income, D&A, capex, working-capital change, net borrowing, EBIT (operating income), tax rate, debt, cash, FCFE0, FCFF0, book value per share, multiples' company metrics, net debt, liabilities. Never: g, g1, g2, n, ROE, WACC, synergies, costs |
+
+**How each "then" promise is kept.**
+
+| Check | Decision | Effect |
+|---|---|---|
+| C1 currency | convert / keep separate | Convert: history and Module 7 amounts at the fetched rate (rate and date in the note). Keep: Module 7 amounts are not brought in (said on the page) |
+| C4 equity | shareholders' / total | Chooses the equity in book value per share and P/B |
+| C5 one-off | mark / keep | Mark: that year's page 11 ratios become n/m with your reason, ratios needing it too (growth into the next year); trends use the other years. If the latest year is marked, Module 7 net income = pre-tax income less tax, tagged *Calculated* |
+| C6 break | mark / keep | Mark: years before the break are left out of page 11's ratios and trends |
+| C7 unusual year | normalise / keep | Normalise: Module 7 capex (or EBIT) at its median share of revenue, tagged *Calculated* with the median in the note |
+| C8, C9 | leave / enter; accept / replace | Recorded for the report |
+
+Page 11 leaves years out only while the history brought in from the snapshot is in the case; the figures themselves
+are never changed. **The report** gets an appendix: fetch and freeze times, app version (and today's version if
+different), each source's status, every check with its result, finding and your decision and reason, open flags
+listed as such, the beta/r/D0 choices, and which groups were brought in. New source tag: *External source (live)*.
+
+**Tests and checks.** 19 new tests (273 in all), offline with invented data; the scenario, use-case, confidence and
+tone checks are unchanged. On the computer with real ITC data: freeze, three decisions, all three groups brought in;
+page 11 shows FY2025 left out; the report appendix lists the decisions and the two open flags (C8, C9); Module 7 DDM
+receives D0 14.50 and r 10.81% while g stays empty, so the model waits for your growth assumption.
+
+**Found and fixed during the browser test.** Page 11 failed when the import stored the units as "millions of INR"
+(its units box accepts only fixed values). The import now stores "millions", page 11 tolerates any older value, and a
+new test opens pages 11, 7, 9 and 12 after a full import.

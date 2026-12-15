@@ -12,7 +12,8 @@ SOURCE_BADGE = {"R17": ("Reading 17", "blue"), "CFA": ("Wider CFA", "violet"), "
                 "D": ("Design choice", "gray")}
 VERDICT_COLOUR = {"primary": "green", "supporting": "blue", "caution": "orange", "need_info": "gray",
                   "not_appropriate": "red"}
-PROV_COLOUR = {"User-provided": "blue", "External source": "violet", "Calculated": "green",
+PROV_COLOUR = {"User-provided": "blue", "External source": "violet", "External source (live)": "violet",
+               "Calculated": "green",
                "Illustrative assumption": "orange", "Unresolved": "red"}
 
 

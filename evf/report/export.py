@@ -7,6 +7,7 @@ import pandas as pd
 from fpdf import FPDF
 from fpdf.fonts import FontFace
 
+from evf.data.importer import history_exclusions
 from evf.analysis import CaseAnalysis
 from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
@@ -185,7 +186,8 @@ def to_excel(pack: ReadingPack, case: CaseState, an: CaseAnalysis, rep: Report) 
 
 def _fundamental_sheets(pack: ReadingPack, case: CaseState, xw):
     """Page 11 (supplementary): every ratio for every year, and the forecast check. Only when figures exist."""
-    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts))
+    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts),
+                         excluded=history_exclusions(case))
     if not fa.has_data:
         return
     rows = []

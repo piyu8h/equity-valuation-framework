@@ -131,10 +131,10 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
             (exs[pick].get("extras") or {}).get("open_at"), "Module 6")
         st.caption(f"Invented companies and numbers, tagged 'Illustrative assumption'. Opens at {opens}.")
 
-    # ---- Real company (live data), stage A2a: read-only page
+    # ---- Real company (live data), stages A2a-A2b
     with sb.expander("Real company (live data)", icon=":material/travel_explore:"):
         st.caption("Look up a real company (for example ITC.NS or MSFT): figures fetched, checked and shown with their "
-                   "sources. Read-only for now: nothing enters your case.")
+                   "sources. Nothing enters your case without a click.")
         if st.button("Open Company data", key=wkey(c, "nav", "data"), width="stretch",
                      type="primary" if c.nav.get("module") == "data" else "secondary"):
             go("data")

@@ -303,7 +303,7 @@ def test_beta_floor_flag():
     assert check(d, "C2").status == FLAG and "below 0.2" in check(d, "C2").finding
 
 
-# ---------------- the page (read-only) ----------------
+# ---------------- the page before freezing ----------------
 def run_page(symbol, raw, at=None):
     case = new_case("reading17")
     case.nav = {"module": "data", "step": {}}
@@ -321,7 +321,7 @@ def test_page_shows_the_draft_without_touching_the_case():
     assert not at.exception, [e.value for e in at.exception]
     text = " ".join(m.value for m in at.markdown)
     assert "Invented Holdings Ltd (INVENT.NS)" in [h.value for h in at.header][0]
-    assert "Structural break" in text and any("need your decision" in s.value for s in at.subheader)
+    assert "Structural break" in text and any("flagged" in s.value for s in at.subheader)
     after = at.session_state["case"]
     assert after.facts == {} and after.historicals == case.historicals and after.inputs == case.inputs
 
