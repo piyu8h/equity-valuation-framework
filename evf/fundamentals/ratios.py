@@ -44,6 +44,9 @@ class Settings:
     ratios: tuple           # dicts from the YAML, in order
     stable_pp: float
     stable_rel: float
+    fi_not_meaningful: frozenset = frozenset()   # ratio ids shown n/m for a financial institution (audit finding 11)
+    fi_reason: str = ""
+    fi_note: str = ""
 
     def ratio(self, rid: str) -> dict:
         return next(r for r in self.ratios if r["id"] == rid)
@@ -74,6 +77,13 @@ def build_settings(raw: dict) -> Settings:
     needed = {REV, GP, EBIT, DA, INT, EBT, TAX, NI, OCF, CAPEX, DIV, TA, CA, CASH, REC, INV, CL, PAY, DEBT, EQ, SH}
     if needed - set(names):
         problems.append(f"lines missing: {', '.join(sorted(needed - set(names)))}")
+    fi = raw.get("financial_institutions") or {}
+    fi_ids = list(fi.get("not_meaningful") or [])
+    if [i for i in fi_ids if i not in ids]:
+        problems.append("financial_institutions: unknown ratio id(s): "
+                        + ", ".join(i for i in fi_ids if i not in ids))
+    if fi_ids and not (str(fi.get("reason") or "").strip() and str(fi.get("note") or "").strip()):
+        problems.append("financial_institutions: reason and note are required")
     if problems:
         raise ValueError("config/fundamentals/ratios.yaml: " + "; ".join(problems))
     return Settings(raw=raw, years=tuple(raw["years"]), lines=tuple(names),
@@ -81,7 +91,9 @@ def build_settings(raw: dict) -> Settings:
                     new_lines=frozenset(ln["name"] for ln in raw["lines"] if ln.get("new")),
                     families=fams, ratios=tuple(raw["ratios"]),
                     stable_pp=float(raw["trend"]["stable_percentage_points"]),
-                    stable_rel=float(raw["trend"]["stable_relative_change"]))
+                    stable_rel=float(raw["trend"]["stable_relative_change"]),
+                    fi_not_meaningful=frozenset(fi_ids), fi_reason=str(fi.get("reason") or "").strip(),
+                    fi_note=" ".join(str(fi.get("note") or "").split()))
 
 
 @lru_cache(maxsize=4)
@@ -549,7 +561,12 @@ def _sign_warnings(d: Data, st: Settings) -> list[str]:
     return out
 
 
-def analyse_history(rows: list[dict], st: Settings | None = None) -> Fundamentals:
+def is_financial_institution(facts: dict | None) -> bool:
+    """Module 4's answer (asset_type) says the company is a bank or insurer."""
+    return (facts or {}).get("asset_type") == "financial_institution"
+
+
+def analyse_history(rows: list[dict], st: Settings | None = None, financial_institution: bool = False) -> Fundamentals:
     st = st or load_settings()
     d = Data(rows, st)
     ratios = {}
@@ -557,10 +574,14 @@ def analyse_history(rows: list[dict], st: Settings | None = None) -> Fundamental
         fn = CALC[spec["id"]]
         cells = [fn(d, i) for i in range(len(st.years))]
         needs = tuple(dict.fromkeys(n for c in cells for n in c.needs))
+        if financial_institution and spec["id"] in st.fi_not_meaningful:
+            cells = [c if c.status == NA else _nm(st.fi_reason) for c in cells]
+            needs = ()
         trend = None if spec["id"] == "revenue_cagr" else trend_of(cells, spec["unit"], st)
         ratios[spec["id"]] = RatioResult(spec["id"], spec["family"], spec["label"], spec["unit"], spec["formula"],
                                          spec["meaning"], cells, trend, needs)
-    return Fundamentals(st.years, ratios, _sign_warnings(d, st), d.any(), d)
+    notes = [st.fi_note] if financial_institution and st.fi_not_meaningful and d.any() else []
+    return Fundamentals(st.years, ratios, notes + _sign_warnings(d, st), d.any(), d)
 
 
 # ---------------- the shared table's rows ----------------

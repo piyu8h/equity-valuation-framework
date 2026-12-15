@@ -98,7 +98,7 @@ def analyse(pack: ReadingPack, case: CaseState, with_sensitivity: bool = True) -
     for m in selected_methods(case):
         calc = R.CALCULATORS[m]
         mode, raw, rows = method_inputs(case, m)
-        res = R.run(m, mode, raw, rows)
+        res = R.run(m, mode, raw, rows, facts.get("currency"))
         o = MethodOutcome(m, calc.title, case.selection[m].get("role", "supporting"), mode, res)
         if res.ok and with_sensitivity:
             o.sens = R.sensitivity_2d(m, mode, raw, rows)

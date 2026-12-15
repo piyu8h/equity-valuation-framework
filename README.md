@@ -62,11 +62,12 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **203 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **225 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
    reset, save/load, report appendix), fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11), and the tone model and combined
-   view (tone rules, labelled tone set, topic finder, pointer rules P1-P7, page 12, practice case 6).
+   view (tone rules, labelled tone set, topic finder, pointer rules P1-P7, page 12, practice case 6), and the real-data
+   audit fixes (growth limit per currency, bank ratios shown as n/m).
 2. **The five Stage 5 scenarios**, run through the app one after another with **New analysis + confirmation** between
    each (130 checks). The results are rewritten to `docs/05_scenario_test_results.md`.
 
@@ -82,7 +83,8 @@ All wording, questions and rules live in plain-text YAML files in `config/readin
 | `rules.yaml` | The method engine: each rule's condition, effect (-2 to +3 or BLOCK), reason and source, plus the thresholds |
 | `content.yaml` | Concept explanations, checklist items, method descriptions, the welcome panel |
 | `examples.yaml` | The six practice cases |
-| `../fundamentals/ratios.yaml` | Fundamental ratios: the history table's lines, ratio labels, formulas and meanings, trend limits |
+| `../fundamentals/ratios.yaml` | Fundamental ratios: the history table's lines, ratio labels, formulas and meanings, trend limits, and the ratios shown as n/m for banks and insurers |
+| `../calcs/growth_limits.yaml` | Long-run growth limit per currency (the 10-year government bond yield, dated, from FRED) used by the Module 7 warning |
 | `../nlp/confidence.yaml` | Management-confidence model: hedge, booster and non-answer word lists, weights, bands, transcript hints |
 | `../nlp/tone.yaml` | Tone (sentiment) model: positive and negative word lists, negation, thresholds |
 | `../combined/combined.yaml` | Combined view: topics and their words, ratios and Module 5 checks; pointer rules P1-P7 and their wording |
@@ -113,6 +115,9 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/11_fundamental_analysis_design.md` | Fundamental-analysis page (supplementary): design, decisions FA1-FA8 (approved), build notes |
 | `docs/12_combined_view_design.md` | Combined view (supplementary): design, decisions C1-C8 (approved), build notes |
 | `docs/13_tone_and_combined_results.md` | Tone model and combined view: generated results (re-run with `run_tone_check.bat`) |
+| `docs/14_market_data_design.md` | Event-impact model and live data: design (absorbed into doc 15) |
+| `docs/15_analyst_grade_plan.md` | Towards analyst grade: the review checked against the code, and the plan A1-A8 |
+| `docs/16_real_data_audit.md` | Real-data audit: ITC, Infosys, HDFC Bank and Microsoft through the framework, and what broke |
 
 ## 8. Troubleshooting
 

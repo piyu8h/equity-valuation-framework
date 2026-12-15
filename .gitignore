@@ -13,3 +13,5 @@ EVF_case_*.json
 # Secrets (only relevant if an API key is ever added)
 .streamlit/secrets.toml
 .env
+# Real-data audit snapshots hold Yahoo data: kept out of the public repository (docs/16)
+audit/

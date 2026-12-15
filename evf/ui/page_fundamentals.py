@@ -11,7 +11,7 @@ import streamlit as st
 
 from evf.config_loader import ReadingPack
 from evf.fundamentals.checks import checklist_links, classification, forecast_check, history_text
-from evf.fundamentals.ratios import CLOSING, MISSING, NA, NM, analyse_history, load_settings, sample_rows
+from evf.fundamentals.ratios import CLOSING, MISSING, NA, NM, analyse_history, load_settings, sample_rows, is_financial_institution
 from evf.session.state import CaseState
 from evf.ui.common import replace_table, wkey
 from evf.ui.page_valuation import historical_panel
@@ -171,9 +171,12 @@ def render_fundamentals(p: ReadingPack, c: CaseState):
 
     st.subheader("1. The figures")
     _data_section(c)
-    fa = analyse_history(c.historicals)
+    fa = analyse_history(c.historicals, financial_institution=is_financial_institution(c.facts))
     for w in fa.warnings:
-        st.warning(w, icon=":material/warning:")
+        if w == load_settings().fi_note:
+            st.info(w, icon=":material/account_balance:")
+        else:
+            st.warning(w, icon=":material/warning:")
     if not fa.has_data:
         st.info("Type figures into the table, upload the Excel template, or load the fictional practice figures.")
         return

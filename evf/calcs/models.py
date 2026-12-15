@@ -10,7 +10,8 @@ import statistics
 from dataclasses import dataclass, field
 
 TV_SHARE_WARNING = 0.85      # illustrative threshold (S)
-LONG_RUN_GROWTH_CAP = 0.04   # illustrative threshold (S)
+LONG_RUN_GROWTH_CAP = 0.04   # illustrative threshold (S); used only when no currency limit is given
+GROWTH_LIMIT_KEY = "_growth_limit"   # params key set by registry.run: (limit as a fraction, basis text)
 
 
 @dataclass
@@ -62,11 +63,19 @@ def explicit(cfs: list[float], g2: float, r: float) -> dict:
     return {"flows": cfs, "tv": tv, "pv_flows": pv_flows, "pv_tv": pv_tv, "value": pv_flows + pv_tv}
 
 
-def _rate_checks(res: CalcResult, r: float, g: float, r_name: str, n: int, out: dict | None) -> bool:
+def _rate_checks(res: CalcResult, r: float, g: float, r_name: str, n: int, out: dict | None,
+                 p: dict | None = None) -> bool:
     if r <= g:
         res.errors.append(f"The {r_name} ({r:.2%}) must exceed the long-term growth rate ({g:.2%}); otherwise the terminal value is infinite or negative.")
         return False
-    if g > LONG_RUN_GROWTH_CAP:
+    limit = (p or {}).get(GROWTH_LIMIT_KEY)
+    if limit:
+        cap, basis = limit
+        if g > cap:
+            res.warnings.append(f"Long-term growth of {g:.2%} is above the long-run limit for this currency ({cap:.1%}: "
+                                f"{basis}). Long-run growth should not exceed the risk-free rate in the same currency: "
+                                "no company can outgrow the economy forever.")
+    elif g > LONG_RUN_GROWTH_CAP:
         res.warnings.append(f"Long-term growth of {g:.2%} is above a typical long-run nominal growth range (illustrative cap {LONG_RUN_GROWTH_CAP:.0%}). No company can outgrow the economy forever.")
     if out and n > 0 and out["value"] > 0 and out["pv_tv"] / out["value"] > TV_SHARE_WARNING:
         res.warnings.append(f"The terminal value is {out['pv_tv'] / out['value']:.0%} of the total: the estimate rests mostly on the long-term assumptions.")
@@ -96,7 +105,7 @@ def ddm(params: dict, rows: list, mode: str) -> CalcResult:
     if p["d0"] <= 0:
         res.errors.append("The current dividend must be positive for a DDM.")
         return res
-    if not _rate_checks(res, p["r"], g2, "required return on equity", n, None):
+    if not _rate_checks(res, p["r"], g2, "required return on equity", n, None, p):
         return res
     out = multistage(p["d0"], g1, n, g2, p["r"])
     if n > 0 and out["value"] > 0 and out["pv_tv"] / out["value"] > TV_SHARE_WARNING:
@@ -127,7 +136,7 @@ def fcfe(params: dict, rows: list, mode: str) -> CalcResult:
         if flows[-1] <= 0:
             res.errors.append("The final explicit FCFE must be positive to compute a terminal value.")
             return res
-        if not _rate_checks(res, p["r"], p["g2"], "required return on equity", len(flows), None):
+        if not _rate_checks(res, p["r"], p["g2"], "required return on equity", len(flows), None, p):
             return res
         out = explicit(flows, p["g2"], p["r"])
         base = None
@@ -144,7 +153,7 @@ def fcfe(params: dict, rows: list, mode: str) -> CalcResult:
         if base <= 0:
             res.errors.append(f"Base-year FCFE is {base:,.2f} (not positive). Growing a negative number gives a meaningless value: switch to 'Explicit yearly forecasts' or use FCFF.")
             return res
-        if not _rate_checks(res, p["r"], p["g2"], "required return on equity", int(p["n"]), None):
+        if not _rate_checks(res, p["r"], p["g2"], "required return on equity", int(p["n"]), None, p):
             return res
         out = multistage(base, p["g1"], int(p["n"]), p["g2"], p["r"])
     if p["shares"] <= 0:
@@ -176,7 +185,7 @@ def fcff(params: dict, rows: list, mode: str) -> CalcResult:
         if flows[-1] <= 0:
             res.errors.append("The final explicit FCFF must be positive to compute a terminal value.")
             return res
-        if not _rate_checks(res, p["wacc"], p["g2"], "WACC", len(flows), None):
+        if not _rate_checks(res, p["wacc"], p["g2"], "WACC", len(flows), None, p):
             return res
         out, base = explicit(flows, p["g2"], p["wacc"]), None
     else:
@@ -189,7 +198,7 @@ def fcff(params: dict, rows: list, mode: str) -> CalcResult:
         if base <= 0:
             res.errors.append(f"Base-year FCFF is {base:,.2f} (not positive). For a growth company with negative cash flow today, use 'Explicit yearly forecasts'.")
             return res
-        if not _rate_checks(res, p["wacc"], p["g2"], "WACC", int(p["n"]), None):
+        if not _rate_checks(res, p["wacc"], p["g2"], "WACC", int(p["n"]), None, p):
             return res
         out = multistage(base, p["g1"], int(p["n"]), p["g2"], p["wacc"])
     if p["shares"] <= 0:
@@ -228,7 +237,7 @@ def residual_income(params: dict, rows: list, mode: str) -> CalcResult:
     res.missing = _missing(p, ["b0", "roe", "r", "g"])
     if res.missing:
         return res
-    if not _rate_checks(res, p["r"], p["g"], "required return on equity", 0, None):
+    if not _rate_checks(res, p["r"], p["g"], "required return on equity", 0, None, p):
         return res
     ri1 = (p["roe"] - p["r"]) * p["b0"]
     pv_ri = ri1 / (p["r"] - p["g"])

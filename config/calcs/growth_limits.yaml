@@ -1,0 +1,25 @@
+# Long-run growth limits used by the warning "no company can outgrow the economy forever" (Module 7 calculators).
+# Real-data audit finding 13 (docs/16): a flat 4% ignored the currency. In rupees the risk-free rate is far above 4%,
+# so the old warning fired on almost every Indian valuation and taught users to ignore it.
+#
+# Rule: a long-run (terminal) growth rate above the currency's long-term government bond yield is flagged. Common
+# practice: long-run nominal growth should not exceed the nominal risk-free rate in the same currency. This is a
+# warning, never a block: the value is still calculated, and the analyst decides.
+#
+# The yields are dated snapshots from FRED, rounded to one decimal. Refresh them when they are old (stage A2 will
+# fetch them live). For a currency not listed, the default applies.
+# Percent as written (7.4 = 7.4%).
+
+version: 1
+default:
+  limit: 4.0
+  basis: "Illustrative cap (no yield on file for this currency)"
+currencies:
+  USD: {limit: 4.9, basis: "US 10-year Treasury yield", source: "FRED DGS10", as_of: "2026-12-11"}
+  INR: {limit: 7.4, basis: "India 10-year government bond yield", source: "FRED INDIRLTLT01STM (OECD)", as_of: "2026-10"}
+  EUR: {limit: 3.4, basis: "Germany 10-year government bond yield", source: "FRED IRLTLT01DEM156N (OECD)", as_of: "2026-10"}
+  GBP: {limit: 5.3, basis: "UK 10-year government bond yield", source: "FRED IRLTLT01GBM156N (OECD)", as_of: "2026-10"}
+  JPY: {limit: 2.8, basis: "Japan 10-year government bond yield", source: "FRED IRLTLT01JPM156N (OECD)", as_of: "2026-10"}
+  CAD: {limit: 3.9, basis: "Canada 10-year government bond yield", source: "FRED IRLTLT01CAM156N (OECD)", as_of: "2026-10"}
+  AUD: {limit: 5.3, basis: "Australia 10-year government bond yield", source: "FRED IRLTLT01AUM156N (OECD)", as_of: "2026-10"}
+  CHF: {limit: 0.5, basis: "Switzerland 10-year government bond yield", source: "FRED IRLTLT01CHM156N (OECD)", as_of: "2026-10"}

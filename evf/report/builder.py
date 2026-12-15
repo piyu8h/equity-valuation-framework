@@ -15,7 +15,8 @@ from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
 from evf.combined.view import build_combined
 from evf.fundamentals.checks import checklist_links, forecast_check, history_text
-from evf.fundamentals.ratios import analyse_history
+from evf.fundamentals.ratios import analyse_history, is_financial_institution
+from evf.fundamentals.ratios import load_settings as load_fa_settings
 from evf.nlp.case_link import LIMITS, analyse_transcript
 from evf.nlp.confidence import language_notes
 from evf.session.state import CaseState
@@ -311,7 +312,7 @@ def _ratio_text(cell, unit):
 
 def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
     """Appendix from page 11 (supplementary). Only when figures were entered; never affects any value."""
-    fa = analyse_history(case.historicals)
+    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts))
     if not fa.has_data:
         return None
     units = (case.fundamentals or {}).get("units")
@@ -321,11 +322,15 @@ def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
            + ". Standard CFA financial-analysis definitions; balance-sheet figures are averaged over the year where an "
              "opening balance exists. Nothing was estimated: a ratio without its inputs is shown as '-'. This appendix "
              "does not change any value in this report.", NOTE)
+    if is_financial_institution(case.facts):
+        s.para(load_fa_settings().fi_note, NOTE)
     rows = []
     for r in fa.ratios.values():
         latest = next(((y, c) for y, c in zip(reversed(fa.years), reversed(r.cells)) if c.has_value), None)
-        rows.append([r.label, latest[0] if latest else "-", _ratio_text(latest[1], r.unit) if latest else "-",
-                     r.trend or "-", ("needs " + ", ".join(r.needs)) if r.needs and not latest else ""])
+        nm = not latest and any(c.status == "not_meaningful" for c in r.cells)
+        rows.append([r.label, latest[0] if latest else "-", _ratio_text(latest[1], r.unit) if latest else
+                     ("n/m" if nm else "-"), r.trend or "-",
+                     ("needs " + ", ".join(r.needs)) if r.needs and not latest else ""])
     s.table(["Ratio", "Latest year", "Value", "Trend", "Note"], rows, ESTIMATE)
     dp = fa.dupont()
     if dp:

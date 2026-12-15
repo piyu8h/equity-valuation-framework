@@ -17,7 +17,7 @@ from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.fundamentals.checks import (ChecklistLink, ForecastRow, LONG_TERM_KEYS, checklist_links, classification,
                                      forecast_check)
-from evf.fundamentals.ratios import Fundamentals, analyse_history, load_settings, trend_points
+from evf.fundamentals.ratios import Fundamentals, analyse_history, load_settings, trend_points, is_financial_institution
 from evf.nlp.case_link import TranscriptAnalysis, analyse_transcript
 from evf.nlp.text import find_phrases, normalized, phrase_key, tokenize
 from evf.nlp.tone import ToneScore, pooled
@@ -321,7 +321,7 @@ def _whatif(case: CaseState, fr: ForecastRow, edge: float) -> float | None:
         return None
     raw2 = {k: dict(v) if isinstance(v, dict) else v for k, v in raw.items()}
     raw2[fr.key] = {**(raw2.get(fr.key) or {}), "value": edge * 100.0}
-    res = R.run(fr.method_id, mode, raw2, rows)
+    res = R.run(fr.method_id, mode, raw2, rows, case.facts.get("currency"))
     if not res.ok or res.value_per_share is None:
         return None
     return apply_adjustments(case, fr.method_id, res.value_per_share)[0]
@@ -363,7 +363,7 @@ def _call_pointers(view: CombinedView, st: CombinedSettings, case: CaseState) ->
 def build_combined(pack: ReadingPack, case: CaseState, an: CaseAnalysis | None,
                    st: CombinedSettings | None = None) -> CombinedView:
     st = st or load_combined_settings()
-    fa = analyse_history(case.historicals)
+    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts))
     forecast = forecast_check(case, fa) if fa.has_data else []
     links = checklist_links(fa, pack.content["checklist"]) if fa.has_data else []
     lang = analyse_transcript(case.transcript)

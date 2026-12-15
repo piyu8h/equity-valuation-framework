@@ -94,7 +94,7 @@ def calculator_panel(p: ReadingPack, c: CaseState, method: str):
             entry["rows"][mode] = table_editor(c, f"{method}:{mode}", cols, rows)
 
         _, raw_now, rows_now = method_inputs(c, method)
-        res = R.run(method, mode, raw_now, rows_now)
+        res = R.run(method, mode, raw_now, rows_now, c.facts.get("currency"))
         st.markdown("**Formula**")
         st.code(res.formula, language=None, wrap_lines=True)
         if res.missing:

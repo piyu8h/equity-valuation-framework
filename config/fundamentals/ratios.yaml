@@ -42,6 +42,20 @@ trend:
   stable_percentage_points: 1.0      # for ratios shown as percentages (e.g. a margin moving 16.0% -> 16.8% is stable)
   stable_relative_change: 0.05       # for all other ratios (e.g. a current ratio moving 1.60 -> 1.66 is stable)
 
+# Financial institutions (banks, insurers). When Module 4 says the company is a financial institution, the ratios
+# below are shown as "n/m" (not meaningful) instead of numbers: they are built for industrial companies. For a bank,
+# deposits and borrowing are its raw material rather than financing, and it has no gross profit, EBIT, inventory or
+# current assets in the usual sense. Real-data audit finding 11 (docs/16_real_data_audit.md).
+financial_institutions:
+  reason: "Not meaningful for a bank or insurer: built for industrial companies."
+  note: >-
+    This company is a financial institution (Module 4). Ratios built for industrial companies (margins, working-capital
+    days, liquidity, debt and cash-flow ratios) are shown as n/m. Bank ratios such as net interest margin, cost to
+    income, credit costs and capital adequacy are not in this version.
+  not_meaningful: [gross_margin, ebitda_margin, ebit_margin, interest_burden, dso, dio, dpo, cash_conversion_cycle,
+                   current_ratio, quick_ratio, debt_to_equity, net_debt_to_ebitda, interest_coverage, ocf_to_net_income,
+                   free_cash_flow, fcf_to_net_income, accrual_ratio]
+
 families:
   - {id: growth, label: "Growth"}
   - {id: margins, label: "Margins"}

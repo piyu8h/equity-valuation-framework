@@ -2,7 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
 from typing import Callable
+
+import yaml
 
 from evf.calcs import models
 from evf.calcs.models import CalcResult, _num
@@ -132,9 +136,45 @@ def input_label(method_id: str, mode: str, key: str) -> str:
     return key
 
 
-def run(method_id: str, mode: str, raw_params: dict, rows: list) -> CalcResult:
+GROWTH_LIMITS_PATH = Path(__file__).resolve().parents[2] / "config" / "calcs" / "growth_limits.yaml"
+
+
+def build_growth_limits(raw: dict) -> dict:
+    """Validated {currency: (limit as a fraction, basis text)} plus "*" for the default. Audit finding 13 (docs/16)."""
+    def one(code, d):
+        v = d.get("limit") if isinstance(d, dict) else None
+        if not isinstance(v, (int, float)) or isinstance(v, bool) or not 0 <= v <= 20:
+            raise ValueError(f"config/calcs/growth_limits.yaml: {code}: limit must be a percent between 0 and 20")
+        basis = str(d.get("basis") or "").strip()
+        if not basis:
+            raise ValueError(f"config/calcs/growth_limits.yaml: {code}: basis is required")
+        extra = ", ".join(str(d[k]) for k in ("source", "as_of") if d.get(k))
+        return v / 100.0, basis + (f", {extra}" if extra else "")
+    out = {"*": one("default", raw.get("default") or {})}
+    for code, d in (raw.get("currencies") or {}).items():
+        out[str(code).upper()] = one(code, d)
+    return out
+
+
+@lru_cache(maxsize=1)
+def growth_limits() -> dict:
+    return build_growth_limits(yaml.safe_load(GROWTH_LIMITS_PATH.read_text(encoding="utf-8")) or {})
+
+
+def growth_limit(currency: str | None) -> tuple[float, str] | None:
+    """The long-run growth limit for a currency; None when no currency is known (the illustrative 4% then applies)."""
+    if not currency:
+        return None
+    lim = growth_limits()
+    return lim.get(str(currency).strip().upper()) or lim["*"]
+
+
+def run(method_id: str, mode: str, raw_params: dict, rows: list, currency: str | None = None) -> CalcResult:
     calc = CALCULATORS[method_id]
     params = to_model_params(calc.specs(mode), raw_params)
+    limit = growth_limit(currency)
+    if limit:
+        params[models.GROWTH_LIMIT_KEY] = limit
     return calc.fn(params, rows or [], mode)
 
 

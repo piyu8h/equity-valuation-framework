@@ -14,7 +14,7 @@ from evf.engine.engine import VERDICT_LABELS
 from evf.interview.flow import FORCES, checklist_value
 from evf.combined.view import build_combined
 from evf.fundamentals.checks import forecast_check
-from evf.fundamentals.ratios import analyse_history, load_settings
+from evf.fundamentals.ratios import analyse_history, load_settings, is_financial_institution
 from evf.nlp.case_link import LIMITS, analyse_transcript
 from evf.nlp.transcript import ROLE_LABELS
 from evf.report.builder import Report, _inputs
@@ -185,7 +185,7 @@ def to_excel(pack: ReadingPack, case: CaseState, an: CaseAnalysis, rep: Report) 
 
 def _fundamental_sheets(pack: ReadingPack, case: CaseState, xw):
     """Page 11 (supplementary): every ratio for every year, and the forecast check. Only when figures exist."""
-    fa = analyse_history(case.historicals)
+    fa = analyse_history(case.historicals, financial_institution=is_financial_institution(case.facts))
     if not fa.has_data:
         return
     rows = []
