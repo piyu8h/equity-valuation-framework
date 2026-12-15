@@ -41,7 +41,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 10. Management confidence | Supplementary (not Reading 17) | Paste or upload (.txt/.pdf) an earnings-call transcript. Scores how confident management's **language** is in the prepared remarks and in each Q&A answer, with every scoring word highlighted. Never changes the valuation; adds an appendix to the report when used. A fictional practice transcript is included. |
 | 11. Fundamental analysis | Supplementary (wider CFA) | 32 ratios in eight families from the company's own figures (shared with Module 7's history table), with trends, a DuPont breakdown, a check of your Module 7 growth and ROE assumptions against the history, and links to the Module 5 checklist. Never changes the valuation. Fictional practice figures included. |
 | 12. Combined view | Supplementary | Your valuation, the company's figures (page 11) and management's language (Module 10: confidence and tone) lined up topic by topic, with pointers that name their evidence and ask you a question, and room for your own reading. No combined score; never changes a value. |
-| Company data (live) | Supplementary, read-only (stage A2a) | Type a real ticker (ITC.NS, MSFT): price, shares, statements and dividends from Yahoo (unofficial), bond yields from FRED, ten checks built from the real-data audit, and proposals (beta, required return, D0, growth) with their evidence. Nothing enters your case yet; fetched data stays in your session's memory only. Opened from the sidebar panel *Real company (live data)*. |
+| Company data (live) | Supplementary, read-only (stage A2a) | Type a real ticker (ITC.NS, MSFT): price, shares, statements and dividends from Yahoo (unofficial), bond yields from FRED, ten checks built from the real-data audit, and proposals (beta, required return, D0, growth) with their evidence. Nothing enters your case yet; fetched data stays in your session's memory only. Opened from the sidebar panel *Real company (live data)*. Works on your computer; on the website Yahoo refuses the shared server, and the page says so. |
 
 **Tips**
 - **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
@@ -63,7 +63,7 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **253 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **254 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
    reset, save/load, report appendix), fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11), and the tone model and combined

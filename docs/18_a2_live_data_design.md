@@ -160,3 +160,9 @@ switches them to memory-only, so the "nothing stored" rule (P3) holds.
 
 Computed betas match the audit: ITC 0.62, Infosys 0.83, HDFC Bank 1.06, Microsoft 1.08. C9 flags every company
 because the risk-premium table is dated January 2026; refreshing that table is a settings change.
+
+**Finding 4: the website's server is refused by Yahoo, as feared (section 7).** Tested on the live website on 16 December
+2026 after publishing: Yahoo answered *Too Many Requests, rate limited* within one second, on the first request from
+the freshly restarted server; FRED answered (10 seconds). So, as decided (D5): live Yahoo data works with the app on
+your computer, and the website explains this instead of retrying. From A2b, a case saved on your computer carries its
+frozen data to the website. No proxy or disguise will be used.

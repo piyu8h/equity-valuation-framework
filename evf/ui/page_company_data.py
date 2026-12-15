@@ -32,6 +32,8 @@ HOW = [
     "**Honest requests.** The app names itself to every source and never disguises itself as a web browser. Yahoo "
     "refuses its company-summary figures (its own beta, book value per share, sector) to such a client, and the app "
     "accepts that: it calculates beta itself and works from the statements.",
+    "**On the website, Yahoo refuses.** Yahoo limits shared cloud servers like the website's, so live company data "
+    "works with the app on your computer (`run_app.bat`). Bond yields (FRED) work on both.",
     "**Checks flag, never correct.** Ten checks built from the real-data audit (doc 16) show what needs your decision. "
     "No number is changed or filled in.",
     "**Proposals, not defaults.** Beta, the required return, the current dividend and growth history are shown with "
@@ -212,7 +214,15 @@ def render_company_data(p: ReadingPack, c: CaseState):
     with st.spinner(f"Fetching {symbol} (10-20 seconds: one request at a time to each source)..."):
         d, at = get_draft(symbol, refresh=refresh)
     if not d.ok:
-        st.error(f"Could not fetch **{symbol}**. Check the ticker (Indian shares need .NS or .BO). Details below.")
+        why = (d.sources[0]["detail"] if d.sources else "").lower()
+        if "refused" in why or "limiting" in why:
+            st.error(f"Yahoo refused this request for **{symbol}**. Yahoo limits shared cloud servers, such as the one "
+                     "the website runs on, and the app does not get around a refusal.")
+            st.info("**Use the app on your computer** (double-click `run_app.bat`): there, Yahoo answers. From the next "
+                    "stage (A2b), a case saved on your computer carries its fetched figures, so you can open it here on "
+                    "the website (decision D5 of doc 18).", icon=":material/computer:")
+        else:
+            st.error(f"Could not fetch **{symbol}**. Check the ticker (Indian shares need .NS or .BO). Details below.")
         _sources(d)
         _connection_test()
         return

@@ -326,9 +326,19 @@ def test_page_shows_the_draft_without_touching_the_case():
     assert after.facts == {} and after.historicals == case.historicals and after.inputs == case.inputs
 
 
-def test_page_failed_fetch_explains():
-    at, _ = run_page("NOPE.NS", fetch(symbol="NOPE.NS", fail={"chart:NOPE.NS"}))
-    assert not at.exception and any("Could not fetch" in e.value for e in at.error)
+def test_page_refused_fetch_points_to_the_computer():
+    at, _ = run_page("NOPE.NS", fetch(symbol="NOPE.NS", fail={"chart:NOPE.NS"}))     # a 401 refusal
+    assert not at.exception and any("Yahoo refused" in e.value for e in at.error)
+    assert any("Use the app on your computer" in i.value for i in at.info)
+
+
+def test_page_other_failure_suggests_the_ticker():
+    raw = fetch(symbol="NOPE.NS")
+    raw["meta"] = {}
+    raw["sources"] = {"Yahoo: prices and quote": {"status": "failed", "detail": "LookupError: no prices returned",
+                                                  "link": "", "at": ""}}
+    at, _ = run_page("NOPE.NS", raw)
+    assert not at.exception and any("Check the ticker" in e.value for e in at.error)
 
 
 def test_new_analysis_erases_fetched_data():
