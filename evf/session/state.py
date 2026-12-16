@@ -49,12 +49,17 @@ class CaseState:
     # Recorded calls (stage A7b): each a frozen, fingerprinted record of the conclusion with its reviews appended.
     # Added, never replaced (docs/20 F4-F5); stored only in the case, so Save case writes them to the user's file.
     calls: list = field(default_factory=list)
+    # Scenarios (stage A3a, docs/21): the analyst's Bear and Bull driver values, each with a reason, e.g.
+    # {"bear": {"growth": {"value": 4.0, "reason": "...", "beyond": False, "evidence": "...", "at": "..."}}, "bull": {}}.
+    # Base is always Module 7's inputs. Written only when the user clicks "Save scenarios".
+    scenarios: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
                     or self.adjustments or self.interpretation or self.report or self.transcript or self.fundamentals
-                    or self.combined or self.live_data or self.calls)
+                    or self.combined or self.live_data or self.calls
+                    or self.scenarios)
 
     @property
     def company_name(self) -> str:

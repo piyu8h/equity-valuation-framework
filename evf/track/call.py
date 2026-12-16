@@ -125,6 +125,10 @@ def record_call(pack, case, an, claims: list[str], triggers: list[str]) -> dict:
         "claims": claims,
         "triggers": triggers,
     }
+    from evf.scenarios import scenarios as S
+    scen = S.snapshot(case)
+    if scen:                      # only when Bear or Bull values exist, so earlier calls keep their exact shape
+        body["scenarios"] = scen
     body = _plain(body)
     call = {**body, "fingerprint": fingerprint(body), "reviews": []}
     case.calls.append(call)

@@ -15,6 +15,7 @@ from evf.ui.common import as_float, clean_value, go, money, prov_badge, replace_
 from evf.fundamentals.ratios import load_settings, module7_summary, with_all_lines
 from evf.ui.pages_interview import module_header
 from evf.track.log import stamped
+from evf.ui.page_scenarios import scenarios_panel
 
 # The shared history table (Module 7 and page 11): lines and years come from config/fundamentals/ratios.yaml.
 HIST_ITEMS = list(load_settings().lines)
@@ -292,6 +293,7 @@ def render_valuation(p: ReadingPack, c: CaseState):
     for m in order:
         calculator_panel(p, c, m)
     adjustments_panel(c)
+    scenarios_panel(c)
     if st.button("Continue to interpretation", type="primary", icon=":material/arrow_forward:", key=wkey(c, "to_m8")):
         go("m8")
         st.rerun()

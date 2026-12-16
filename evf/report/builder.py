@@ -266,7 +266,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     sections.append(s)
 
     for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
-              live_data_section(case), calls_section(case), decision_log_section(pack, case)):
+              scenarios_section(case), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -461,6 +461,45 @@ def calls_section(case: CaseState) -> Section | None:
         if not rows:
             due = ", ".join(f"{K.MILESTONES[m][0]} {d.isoformat()}" for m, d in K.due_dates(k).items())
             s.para(f"No review yet. Due: {due}.", NOTE)
+    return s
+
+
+def scenarios_section(case: CaseState) -> Section | None:
+    """Appendix: Bear, Base and Bull (A3a, docs/21). Only when the analyst saved at least one Bear or Bull value."""
+    from evf.scenarios import scenarios as S
+    if not S.has_values(case):
+        return None
+    cur = case.facts.get("currency") or ""
+    s = Section(21, "Appendix: scenarios (Bear, Base, Bull)")
+    s.para("Each scenario is one set of drivers shared by every method. Base is the Module 7 inputs. Bear and Bull "
+           "values were typed by the analyst, each with a reason; the evidence was computed from the case's data and "
+           f"shown beside them, never filled in. '{S.BEYOND}' marks a value outside that evidence. The checks flag; "
+           "they change nothing. Values across methods are never averaged.", NOTE)
+    used, ev, st = S.drivers_in_use(case), S.evidence(case), S.stored(case)
+
+    def cell(scn, did):
+        e = (st.get(scn) or {}).get(did)
+        if not e:
+            return "as Base", "-"
+        return S.fmt(e["value"], S.BY_ID[did].unit) + (f" ({S.BEYOND})" if e.get("beyond") else ""), e["reason"]
+    rows = []
+    for did, uses in used.items():
+        d = S.BY_ID[did]
+        (bv, br), (uv, ur) = cell("bear", did), cell("bull", did)
+        rows.append([d.label, ev[did].range_text, bv, br, S.base_text(d, uses), uv, ur])
+    s.table(["Driver", "Evidence", "Bear", "Bear reason", "Base (Module 7)", "Bull", "Bull reason"], rows, JUDGEMENT)
+    s.bullets([f"{S.BY_ID[did].label}: " + " | ".join(e.lines) for did, e in ev.items()] + S.GAPS, FACT)
+    vrows = []
+    for mv in S.values(case):
+        vrows.append([mv.title + (f" ({mv.note})" if mv.note else "")]
+                     + [fmt(mv.values[k], currency=cur) if mv.values[k] is not None else
+                        (mv.errors[k] or "-") for k in ("bear", "base", "bull")])
+    s.table(["Method", "Bear", "Base", "Bull"], vrows, FACT,)
+    px = case.facts.get("market_price")
+    if px:
+        s.para(f"Market price {fmt(px, currency=cur)} on {case.facts.get('market_price_date') or 'date not stated'}. "
+               "Values per share after Module 7's adjustments where they apply.", NOTE)
+    s.bullets([f"{S.KIND_LABELS[f.kind]}: {f.text}" for f in S.checks(case)], "Flags")
     return s
 
 

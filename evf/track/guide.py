@@ -82,6 +82,12 @@ def checklist(pack, case, states: dict) -> list[Step]:
                 "m7": "Set every input: growth, duration, required return, WACC; a note for each judgement",
                 "m8": "Write your conclusion and its rationale"}.get(mid, m["title"])
         out.append(Step("Reading 17 modules", what, mid, f"Module {m['number']}", status))
+    from evf.scenarios import scenarios as S
+    if S.drivers_in_use(case):
+        n = sum(len(v) for k, v in S.stored(case).items() if k in S.SCENARIOS)
+        out.append(Step("Scenarios", "Type Bear and Bull values for each driver, each with a reason, against the "
+                        "evidence shown", "m7", "Module 7, Scenarios", DONE if n else TODO,
+                        f"{n} values, {len(S.checks(case))} flags" if n else ""))
     entries = decision_log(pack, case)
     n_open = open_count(entries)
     out.append(Step("Before recording", "Close the open entries in the decision log (or leave them open knowingly)",

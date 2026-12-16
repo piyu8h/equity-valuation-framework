@@ -11,6 +11,7 @@ from evf.calcs import registry as R
 from evf.track.call import MILESTONES
 
 NO_DATE = "date not recorded"
+FLAG = "FLAG (computed now, flag only):"
 JUDGEMENT_KEYS = ("g", "g1", "g2", "n", "roe", "wacc", "r")
 ADJ_LABELS = {"control_premium": "Control premium", "dlom": "Discount for lack of marketability",
               "illiquidity": "Illiquidity discount"}
@@ -120,6 +121,17 @@ def decision_log(pack, case) -> list[Entry]:
             out.append(Entry("Call review", f"Call {k['number']}, {MILESTONES[r['milestone']][0].lower()} review",
                              f"price {r['price']:,.2f} on {r['price_date']}", r.get("note", ""), r["at"]))
 
+    from evf.scenarios import scenarios as S
+    for scn in S.SCENARIOS:
+        for did, e in (S.stored(case).get(scn) or {}).items():
+            d = S.BY_ID.get(did)
+            out.append(Entry("Scenario (A3)", f"{S.NAMES[scn]}: {d.label if d else did}",
+                             S.fmt(e["value"], d.unit if d else "pct") + (f" ({S.BEYOND})" if e.get("beyond") else ""),
+                             e.get("reason", ""), e.get("at", "")))
+    if S.drivers_in_use(case):
+        for f in S.checks(case):
+            out.append(Entry("Scenario check", S.KIND_LABELS[f.kind], f"{FLAG} {f.text}", "", ""))
+
     it = case.interpretation or {}
     if it.get("approach"):
         pt = it.get("point_estimate")
@@ -137,4 +149,4 @@ def open_count(entries: list[Entry]) -> int:
 
 
 def undated_count(entries: list[Entry]) -> int:
-    return sum(1 for e in entries if not e.at and not e.decision.startswith("OPEN"))
+    return sum(1 for e in entries if not e.at and not e.decision.startswith(("OPEN", FLAG)))
