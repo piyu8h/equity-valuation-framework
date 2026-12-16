@@ -181,3 +181,66 @@ recorded, and the report showed the line with the reason.
 kept Yahoo with a reason. It now fills only undecided figures (and a test checks this).
 
 **Next: A2c-2 (US, SEC EDGAR)** when the project contact address exists (E1).
+
+## 12. A2c-2 and A2c-3 as built (16 December 2026)
+
+### A2c-3: reading the annual report's PDF (approved 16 December 2026)
+
+**The decision.** ITC (and HDFC Bank) publish their statements only as PDFs. You approved letting the app read the PDF
+**as a draft you confirm line by line**. This amends doc 17's simplified P2 ("you type them; no PDF reading") for this one
+use. A misread figure is still caught, because every figure is compared with Yahoo's.
+
+**How it works** (Company data, step 2, *Read them from the report's PDF*):
+- **Getting the PDF.** Upload the financial-statements part of the annual report, or paste its link from the company's
+  site. The app downloads a linked file once, under its honest name, from public https addresses only. Upload is the
+  fallback if a site refuses.
+- **Finding the figures.** The app finds the statement pages (balance sheet, statement of profit and loss, statement
+  of cash flows) and reads the ten lines. On each line it takes the trailing figures, skips note numbers, and reads
+  dashes as nil. Where a line also prints subtotals, it takes the item's own figure. It also reads the two year ends
+  from "as at" or "year ended" (never the signing date), the unit (crore, lakh, millions) and the basis.
+- **Two lines are added up:** tax (current plus deferred, where there is no total) and debt (non-current plus current
+  borrowings). Outflows are stored as positive amounts.
+- **What it shows.** The table is filled in with the page of the file and the printed label for each line. A line it
+  cannot find is left empty and named ("not found: type it"); nothing is invented. Discontinued operations are named
+  in a warning.
+- **Your confirmation.** **Save** is refused until every line that holds a figure is ticked *Checked*. Clearing a figure
+  you do not want needs no tick. The report lists where each official figure was read.
+
+**ITC, real file** (Consolidated Financial Statements 2026 from itcportal.com, downloaded with your permission and kept
+in `audit/`, out of the repository):
+- All ten lines were found, for both years (FY2026 and FY2025), in crore, consolidated.
+- 16 of 20 figures match Yahoo exactly.
+- **Revenue differs by 13%.** ITC's revenue from operations includes excise duty (11,045 crore in FY2026, shown as an
+  expense line); Yahoo's figure is lower.
+- **Total debt differs by definition.** Yahoo also counts lease liabilities: 2,186 + 213 crore of leases = Yahoo's
+  2,399 crore.
+- Both differences are left for you to decide in the case.
+
+### A2c-2: SEC EDGAR (US companies)
+
+- **The contact address (E1).** Read from the secrets file as `sec_contact_email`, or from the environment variable
+  `EVF_SEC_CONTACT`; never from the code. Until it is set, step 2 says "the SEC check is off: no contact address is
+  set" and offers typing.
+- **To set it.**
+  - On your computer: create `.streamlit/secrets.toml` (already kept out of GitHub) with the line
+    `sec_contact_email = "your-project-address@example.com"`.
+  - On the website: share.streamlit.io, the app's *Settings*, *Secrets*: paste the same line.
+- **Fetching.** *Fetch the 10-K figures from SEC EDGAR* makes two requests, one at a time: the SEC's ticker list, then
+  the company's facts. Requests carry the app's name and the contact address, as the SEC asks.
+- **Twenty page-11 lines** map to US GAAP tags in order of preference (`config/data/official.yaml`, `edgar:`). Debt is
+  the sum of long-term debt (non-current and current), commercial paper and short-term borrowings.
+- **Which figures are used.** Only annual 10-K figures for the frozen data's fiscal year ends; for income and cash
+  flow lines, only full-year periods (330 to 380 days). The latest filing wins (E7), and each figure shows its tag,
+  form, filing date and accession number. Lines with no tag found are named "no official equivalent".
+- **The comparison** is the same as for India (1%, your choice, a reason to keep Yahoo).
+- **Not yet tested against the real SEC:** that needs the contact address. It will be tested with Microsoft once you
+  send it.
+
+**Tests.** 14 new, in `tests/test_pdf_and_edgar.py`:
+- **Reader:** an invented statements PDF and the line-splitting rules. A missing line is never invented, and a file
+  with no statements is refused plainly.
+- **Ticking and the report:** the tick rule, clearing a figure, and the report table.
+- **Links:** https and public addresses only.
+- **ITC's real file:** this test runs only where `audit/` exists.
+- **EDGAR, with an invented SEC answer:** a restatement, a quarter and a 3-month figure ignored, the contact in every
+  request, an unknown ticker refused, and the page with and without a contact.

@@ -27,3 +27,27 @@ lines:
   - {line: "Operating cash flow", where: "Cash flow statement: Net cash from operating activities"}
   - {line: "Capital expenditure", where: "Purchase of property, plant and equipment (and intangible assets)"}
   - {line: "Dividends paid", where: "Dividends paid (financing activities)"}
+# Stage A2c-2: SEC EDGAR "company facts" for a US company (docs/19, section 4). Each page-11 line maps to US GAAP tags
+# in order of preference; only annual 10-K figures for the frozen data's fiscal year ends are used, the latest filed
+# figure for each year (decision E7). Lines not listed have no clean official equivalent and stay unchecked.
+edgar:
+  "Revenue": {tags: [RevenueFromContractWithCustomerExcludingAssessedTax, Revenues, SalesRevenueNet]}
+  "Gross profit": {tags: [GrossProfit]}
+  "EBIT": {tags: [OperatingIncomeLoss]}
+  "Depreciation & amortisation": {tags: [DepreciationDepletionAndAmortization, DepreciationAmortizationAndAccretionNet, DepreciationAndAmortization]}
+  "Interest expense": {tags: [InterestExpense, InterestExpenseNonoperating, InterestExpenseDebt]}
+  "Pre-tax income": {tags: [IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest, IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments]}
+  "Income tax expense": {tags: [IncomeTaxExpenseBenefit]}
+  "Net income": {tags: [NetIncomeLoss, NetIncomeLossAvailableToCommonStockholdersBasic]}
+  "Operating cash flow": {tags: [NetCashProvidedByUsedInOperatingActivities]}
+  "Capital expenditure": {tags: [PaymentsToAcquirePropertyPlantAndEquipment]}
+  "Dividends paid": {tags: [PaymentsOfDividendsCommonStock, PaymentsOfDividends]}
+  "Total assets": {tags: [Assets], kind: instant}
+  "Current assets": {tags: [AssetsCurrent], kind: instant}
+  "Cash": {tags: [CashAndCashEquivalentsAtCarryingValue], kind: instant}
+  "Trade receivables": {tags: [AccountsReceivableNetCurrent], kind: instant}
+  "Inventory": {tags: [InventoryNet], kind: instant}
+  "Current liabilities": {tags: [LiabilitiesCurrent], kind: instant}
+  "Trade payables": {tags: [AccountsPayableCurrent], kind: instant}
+  "Total debt": {tags: [LongTermDebtNoncurrent, LongTermDebtCurrent, CommercialPaper, ShortTermBorrowings], kind: instant, sum: true}
+  "Book value of equity": {tags: [StockholdersEquity], kind: instant}

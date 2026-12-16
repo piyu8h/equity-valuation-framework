@@ -1,0 +1,65 @@
+# Stage A7c: the worked-case guide (docs/20, sections 3 and 10). For each company: what makes it a useful case, the
+# judgements it asks of you and where the evidence is. These notes point at evidence; they never propose a value.
+# Facts quoted here are from the company's own filings; the app shows the rest from the frozen data.
+companies:
+  ITC.NS:
+    name: "ITC"
+    why: "A steady dividend payer, a one-off year (the hotels demerger in FY2025) and a conglomerate."
+    methods: "Dividend discount model, FCFE, FCFF (Module 6 recommends; the choice is yours)."
+    official: >-
+      Annual report PDF: on itcportal.com, Investors, Report and Accounts, the 'Consolidated Financial Statements'
+      part. Paste its link or upload it in Company data step 2: the app reads the ten lines and you tick each one.
+    official_link: "https://itcportal.com/investors/itc-reports-and-accounts.html"
+    watch:
+      - "FY2025 profit includes the hotels demerger: the consolidated cash flow statement shows a gain of 15,583 crore
+        on the fair valuation of the hotels business distributed to shareholders. Check C5 may flag the year as
+        one-off: decide whether it belongs in your growth and ROE history."
+      - "Revenue from operations in ITC's statements includes excise duty (11,045 crore in FY2026, shown as an expense
+        line). Yahoo's revenue is lower, so the official check is likely to show a difference: decide which definition
+        your ratios use, and say why."
+      - "Yahoo's total debt includes lease liabilities; the annual report's borrowings do not (a 'definition differs'
+        line, not an error)."
+      - "A conglomerate (cigarettes, FMCG, agri, paperboards): Module 8 asks whether a sum of the parts would change
+        your conclusion, with a reason."
+      - "Dividends paid are close to net income in FY2026 (18,271 against 20,689 crore attributable to owners): your
+        payout and growth judgements in Module 7 should be consistent with each other."
+    publish: "An Indian listed company: publish only the fingerprint and date until you have checked SEBI's research
+      analyst rules (decision F7)."
+  MSFT:
+    name: "Microsoft"
+    why: "Large buybacks (a dividend model misses them) and an unusual capital spending year."
+    methods: "FCFF and FCFE; payout including buybacks (Module 6 recommends; the choice is yours)."
+    official: >-
+      SEC EDGAR: Company data step 2 fetches the 10-K figures once the project's SEC contact address is set (A2c-2).
+      Until then, type them from the 10-K.
+    official_link: "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=789019&type=10-K"
+    watch:
+      - "The fiscal year ends on 30 June: the latest year in the frozen data may be some months old (check C9 on input
+        dates)."
+      - "Shares are bought back every year: dividends alone understate what is paid to shareholders. Company data shows
+        the buyback line; decide whether a dividend model fits."
+      - "Capital spending has risen sharply (data centres): check C7 may say the latest year is not a normal base for
+        free cash flow. Decide what a normal year looks like, with a reason."
+      - "The WACC proposal (Company data step 4) uses book debt as a proxy for market debt: decide whether that
+        matters at Microsoft's low debt weight."
+    publish: "Publish only the fingerprint and date by default (decision F7)."
+  HDFCBANK.NS:
+    name: "HDFC Bank"
+    why: "A bank: free cash flow and WACC are not meaningful; and a merger break in 2023."
+    methods: "Dividend discount model, residual income, price-to-book (Module 6 recommends; the choice is yours)."
+    official: >-
+      Annual report PDF from the bank's investor page. A bank's statements use different lines (interest earned,
+      deposits, schedules), so the PDF reader will find only some of the ten lines: type the others or leave them
+      empty.
+    official_link: ""
+    watch:
+      - "Confirm in Module 4 that it is a financial institution (check C10): the app then marks FCFF, WACC and the
+        industrial ratios on page 11 as not meaningful, and offers no WACC proposal."
+      - "The merger with HDFC Ltd (effective 1 July 2023) changes the size of the bank in FY2024: check C6 asks whether
+        to use only the years after the break. Growth across the merger compares two different companies."
+      - "Two book values disagreed in the real-data audit (balance-sheet equity against Yahoo's per-share book value):
+        settle it from the annual report's balance sheet before using ROE or price-to-book."
+      - "Residual income needs your expected ROE and growth: the history after the merger is short, so say what your
+        figures rest on."
+    publish: "An Indian listed company: publish only the fingerprint and date until you have checked SEBI's research
+      analyst rules (decision F7)."

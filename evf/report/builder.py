@@ -385,6 +385,9 @@ def live_data_section(case: CaseState) -> Section | None:
                 [[r.line, r.year, "-" if r.yahoo is None else f"{r.yahoo:,.0f}",
                   "-" if r.official is None else f"{r.official:,.0f}", "-" if r.gap is None else f"{r.gap:+.1%}",
                   O.STATUS_TEXT[r.status], _used(case, r, O)] for r in orows], FACT)
+        rf = O.official(case).get("read_from") or {}
+        if rf:
+            s.table(["Line", "Where each official figure was read"], [[k, v] for k, v in rf.items()], FACT)
         latest = d.years[-1] if d.years else None
         if latest and not any(r.year == latest and r.official is not None for r in orows):
             s.para(f"The latest year ({latest}) has no official figure: its figures are Yahoo's draft.", NOTE)

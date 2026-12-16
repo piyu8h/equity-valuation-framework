@@ -6,16 +6,20 @@ until the user clicks Freeze; then it is part of the case (and of a saved case f
 """
 from __future__ import annotations
 
+import os
 import time
 
 import pandas as pd
 import streamlit as st
 
+from evf import __version__
 from evf.analysis import selected_methods
 from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.data import importer as I
 from evf.data import official as O
+from evf.data import edgar as E
+from evf.data import pdf_figures as PF
 from evf.data import sources as S
 from evf.data.draft import FLAG, PASS, Draft, build_draft
 from evf.data.fetch import clean_ticker, fetch_company
@@ -27,6 +31,7 @@ from evf.ui.page_combined import md
 TITLE = "Company data (live)"
 MEMORY_KEY = "live_data"          # {symbol: {"at": epoch seconds, "raw": dict}}; not case data, erased by reset
 CURRENT_KEY = "live_data_current"
+PREFILL_KEY = "live_data_prefill"         # a ticker suggested by the worked-case guide: typed in, not fetched
 LIVE_MODE_KEY = "live_data_fetch_mode"   # True: show the fetch form although the case has frozen data
 HOW = [
     "**The steps.** Fetch a ticker and look at the draft. Freeze it into your case. Check it against the official "
@@ -181,7 +186,7 @@ def _connection_test():
 def _live(c: CaseState):
     with st.form(wkey(c, "live_form")):
         a, b = st.columns([3, 1], vertical_alignment="bottom")
-        text = a.text_input("Ticker", value=st.session_state.get(CURRENT_KEY, ""), placeholder="e.g. ITC.NS or MSFT",
+        text = a.text_input("Ticker", value=st.session_state.get(CURRENT_KEY) or st.session_state.get(PREFILL_KEY, ""), placeholder="e.g. ITC.NS or MSFT",
                             help="Indian shares: add .NS (NSE) or .BO (BSE), for example ITC.NS. US shares: the plain "
                                  "ticker, for example MSFT.")
         go_ = b.form_submit_button("Fetch", type="primary", width="stretch")
@@ -448,35 +453,105 @@ def _m(v, d=0):
     return "" if v is None else f"{v:,.{d}f}"
 
 
+OFF_FIELDS = ("unit", "basis", "document", "pages", "link")
+
+
+def _set_fields(c: CaseState, src: dict, sto):
+    """Put the unit, basis, document, pages and link into their boxes (set in the session state: a box keeps what the
+    browser last sent otherwise)."""
+    st.session_state[wkey(c, "off_unit")] = src.get("unit") or sto.default_unit
+    st.session_state[wkey(c, "off_basis")] = src.get("basis") or "consolidated"
+    for f, k in (("document", "off_doc"), ("pages", "off_pages"), ("link", "off_link")):
+        st.session_state[wkey(c, k)] = src.get(f) or ""
+    st.session_state.pop(wkey(c, "off_tbl"), None)
+
+
+def _read_pdf(c: CaseState, d: Draft):
+    """Stage A2c-3: the app reads the report's PDF and proposes the figures; the analyst checks each line."""
+    st.markdown("**Read them from the report's PDF (a draft you check)**")
+    st.caption("Upload the financial-statements part of the annual report, or paste its link from the company's "
+               "investor page. The app finds each line on the statement pages and fills the table below with the page "
+               "it read. Nothing is used until you compare each figure with that page and tick *Checked*.")
+    a, b = st.columns(2)
+    up = a.file_uploader("The PDF", type=["pdf"], key=wkey(c, "off_pdf"))
+    url = b.text_input("Or its link (https)", key=wkey(c, "off_pdf_url"),
+                       placeholder="e.g. the consolidated financial statements on the company's site")
+    if st.button("Read the PDF", key=wkey(c, "off_pdf_go"), icon=":material/plagiarism:",
+                 disabled=up is None and not url.strip()):
+        try:
+            if up is not None:
+                data, name, link = up.getvalue(), up.name, ""
+            else:
+                with st.spinner("Downloading the PDF..."):
+                    data, name = PF.fetch_pdf(url)
+                link = url.strip()
+            with st.spinner("Reading the statements..."):
+                rd = PF.read_statements(data)
+        except ValueError as err:
+            st.error(str(err))
+            return
+        except Exception as err:  # noqa: BLE001  (a network failure, said plainly)
+            st.error(f"The PDF could not be fetched ({type(err).__name__}). Download it in your browser and upload it.")
+            return
+        ym = PF.match_years(rd, d.years)
+        st.session_state[wkey(c, "off_draft")] = dr = {
+            "rows": PF.to_rows(rd, d.years, list(O.load_settings().lines)), "unit": rd.unit, "basis": rd.basis,
+            "document": name, "pages": rd.page_text, "link": link, "notes": rd.notes, "missing": rd.missing,
+            "unmatched": [y for y in rd.year_ends if y not in ym], "found": len(rd.found)}
+        _set_fields(c, {**O.official(c), **{k: v for k, v in dr.items() if k in OFF_FIELDS and v}}, O.load_settings())
+        st.rerun()
+
+
 def _official_entry(c: CaseState, d: Draft):
     sto, off = O.load_settings(), O.official(c)
     years = d.years
+    _read_pdf(c, d)
+    dr = st.session_state.get(wkey(c, "off_draft"))
+    if dr:
+        st.info(f"Read from {dr['document']} (file pages {dr['pages']}): {dr['found']} of {len(sto.lines)} lines "
+                "found. **Compare each figure with the page shown, then tick Checked.**", icon=":material/fact_check:")
+        for n in dr["notes"]:
+            st.warning(n, icon=":material/warning:")
+        if dr["missing"]:
+            st.caption("Not found (type them, or leave them empty): " + ", ".join(dr["missing"]) + ".")
+        if dr["unmatched"]:
+            st.warning("Year ends in the PDF that the frozen data does not have, left out: " + ", ".join(dr["unmatched"])
+                       + ".", icon=":material/event_busy:")
+        if st.button("Discard the PDF draft", key=wkey(c, "off_pdf_drop"), icon=":material/close:"):
+            st.session_state.pop(wkey(c, "off_draft"), None)
+            _set_fields(c, off, sto)
+            st.rerun()
+    st.markdown("**Or type them**" if not dr else "**The figures read (check each line)**")
+    if wkey(c, "off_doc") not in st.session_state:
+        _set_fields(c, off, sto)
     a, b = st.columns(2)
-    units = list(sto.units)
-    unit = a.selectbox("Unit used in the report", units, index=units.index(off.get("unit", sto.default_unit)),
-                       key=wkey(c, "off_unit"), help="Indian reports are usually in crore (1 crore = 10 million).")
-    bases = list(sto.bases)
-    basis = b.radio("Basis", bases, index=bases.index(off.get("basis", "consolidated")), horizontal=True,
-                    format_func=lambda x: sto.bases[x], key=wkey(c, "off_basis"))
+    unit = a.selectbox("Unit used in the report", list(sto.units), key=wkey(c, "off_unit"),
+                       help="Indian reports are usually in crore (1 crore = 10 million).")
+    basis = b.radio("Basis", list(sto.bases), horizontal=True, format_func=lambda x: sto.bases[x],
+                    key=wkey(c, "off_basis"))
     a, b, e = st.columns([2, 1, 2])
-    doc = a.text_input("Document", value=off.get("document", ""), placeholder="e.g. ITC Annual Report 2025-26",
-                       key=wkey(c, "off_doc"))
-    pages = b.text_input("Pages", value=off.get("pages", ""), placeholder="e.g. 212-218", key=wkey(c, "off_pages"))
-    link = e.text_input("Link (optional)", value=off.get("link", ""), key=wkey(c, "off_link"))
-    st.caption("Type each figure as printed, in the unit chosen above. The latest year is required; one annual report "
+    doc = a.text_input("Document", placeholder="e.g. ITC Annual Report 2025-26", key=wkey(c, "off_doc"))
+    pages = b.text_input("Pages", placeholder="e.g. 212-218", key=wkey(c, "off_pages"))
+    link = e.text_input("Link (optional)", key=wkey(c, "off_link"))
+    st.caption("Each figure as printed, in the unit chosen above. The latest year is required; one annual report "
                "gives two years. Outflows (capital expenditure, dividends) as positive amounts.")
     with st.form(wkey(c, "off_form")):
-        df = pd.DataFrame(O.entry_rows(c, years))
+        df = pd.DataFrame(dr["rows"] if dr else O.entry_rows(c, years))
         cfg = {"Line item": st.column_config.TextColumn(disabled=True),
                "Where to find it": st.column_config.TextColumn(disabled=True)}
         for y in years:
             cfg[O.col(y)] = st.column_config.NumberColumn(O.col(y), format="%.2f")
+        if dr:
+            cfg["Where to find it"] = None
+            cfg["Read from"] = st.column_config.TextColumn("Read from (page of the file)", disabled=True, width="large")
+            cfg["Checked"] = st.column_config.CheckboxColumn("Checked", help="Tick after comparing with the page.")
         edited = st.data_editor(df.astype({O.col(y): "float64" for y in years}), key=wkey(c, "off_tbl"),
                                 hide_index=True, column_config=cfg, width="stretch")
         if st.form_submit_button("Save official figures", type="primary"):
             try:
                 n = O.save_figures(c, edited.to_dict("records"), years, unit=unit, basis=basis, document=doc,
-                                   pages=pages, link=link)
+                                   pages=pages, link=link, method="pdf" if dr else "typed", require_checked=bool(dr))
+                st.session_state.pop(wkey(c, "off_draft"), None)
                 st.session_state[wkey(c, "off_msg")] = f"{n} official figures saved."
                 st.rerun()
             except ValueError as err:
@@ -498,13 +573,15 @@ def _official_entry(c: CaseState, d: Draft):
 
 def _official(c: CaseState, d: Draft):
     st.subheader("Step 2. Official check: compare with the annual report")
-    st.caption("Yahoo's figures are a draft. Type the company's official figures from its annual report (for a US "
-               "company, its 10-K; automatic SEC EDGAR figures come in stage A2c-2). Differences above 1% are shown "
-               "side by side and you choose; nothing is applied without your click.")
+    st.caption("Yahoo's figures are a draft. Compare them with the company's official figures: for a US company "
+               "fetched from its 10-K filings at SEC EDGAR; otherwise read from the annual report's PDF (you check "
+               "each line) or typed. Differences above 1% are shown side by side and you choose; nothing is applied "
+               "without your click.")
     off = O.official(c)
     msg = st.session_state.pop(wkey(c, "off_msg"), None)
     if msg:
         st.success(msg, icon=":material/check_circle:")
+    _edgar(c, d)
     with st.expander("Enter the official figures" if not off else
                      f"Official figures: {O.source_text(c)} (saved {_when(off['saved_at'])}): change them",
                      expanded=not off, icon=":material/edit_note:"):
@@ -556,6 +633,45 @@ def _official(c: CaseState, d: Draft):
     if O.applied(c) and (c.live_data.get("imported") or {}):
         st.info("Official figures now feed the checks below. Press the step 5 buttons again to bring the corrected "
                 "figures into the modules.", icon=":material/sync:")
+
+
+def sec_contact() -> str | None:
+    """The project's SEC contact address (decision E1), from the secrets file; never from the code."""
+    try:
+        v = st.secrets.get("sec_contact_email")
+    except Exception:  # noqa: BLE001  (no secrets file at all)
+        v = None
+    v = v or os.environ.get("EVF_SEC_CONTACT")
+    return v.strip() if E.valid_contact(v) else None
+
+
+def _edgar(c: CaseState, d: Draft):
+    sym = c.live_data["symbol"]
+    if not E.is_us_symbol(sym):
+        return
+    with st.container(border=True):
+        st.markdown("**SEC EDGAR: the figures filed in the 10-K** (US companies)")
+        contact = sec_contact()
+        if not contact:
+            st.info("The SEC check is off: no contact address is set. The SEC asks every program for a contact "
+                    "email; this project uses its own address (decision E1), kept in the secrets file and never in "
+                    "the code. Until it is set, type the 10-K figures below.", icon=":material/mail_lock:")
+            return
+        st.caption("About 20 lines are checked: the latest filed figure for each fiscal year (a restatement in a later "
+                   "10-K wins), with the filing shown. Two requests, one at a time; nothing is kept outside this case.")
+        if st.button("Fetch the 10-K figures from SEC EDGAR", key=wkey(c, "off_sec"), icon=":material/account_balance:"):
+            try:
+                with st.spinner("Asking SEC EDGAR..."):
+                    n, none = O.save_edgar(c, sym, contact, d.years, __version__)
+                st.session_state.pop(wkey(c, "off_tbl"), None)
+                st.session_state[wkey(c, "off_msg")] = (f"{n} official figures fetched from SEC EDGAR."
+                                                        + (f" No official equivalent: {', '.join(none)}." if none else ""))
+                st.rerun()
+            except ValueError as err:
+                st.error(str(err))
+            except Exception as err:  # noqa: BLE001
+                st.error(f"SEC EDGAR could not be reached ({type(err).__name__}). On the website this may mean the "
+                         "SEC refuses its shared server: check on your computer, save the case, and open it here.")
 
 
 def _choose_figure(c, row, pick, why):

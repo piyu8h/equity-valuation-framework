@@ -262,3 +262,47 @@ refused; with evidence it was added, marked early, with price USD 48.00: price r
 separately for ITC (latest close INR 298.70).
 
 **Next: A7c**, the worked cases (ITC and Microsoft), valued by you with a guide per company.
+
+## 14. A7c as built (16 December 2026)
+
+**Your answers (16 December 2026):**
+- The worked cases are done **in the app, with a guide**. You make each judgement in your own session.
+- **HDFC Bank is added** as the third case.
+- ITC's official figures come from its investor site: the app reads the PDF and you check each line (A2c-3, docs/19
+  section 12).
+
+**Worked case guide** (sidebar button; `evf/track/guide.py`, `evf/ui/page_guide.py`, `config/guides.yaml`):
+- **Company notes.** For ITC, Microsoft and HDFC Bank: why each is a useful case, the methods it exercises, and what
+  to watch, with the judgement each point asks of you. ITC's notes include the hotels demerger gain of 15,583 crore,
+  excise duty in revenue, leases in debt, the conglomerate question and payout consistency. Facts quoted are from the
+  company's own filings. **No values are proposed.**
+- **Start with...** One button per company opens Company data with the ticker typed in. You press *Fetch*; nothing is
+  fetched for you.
+- **Checklist.** Every step in order: Company data (freeze, official check, flags, proposals, bring figures in),
+  Modules 1-8, the decision log's open entries, recording the call, saving the case, publishing only the fingerprint,
+  and the reviews. Each step shows its status (done, open, to do, your step), with details such as "4 choices open"
+  or "3 flags undecided". A button opens the next step.
+- **Consistency.** Flags only:
+  - Module 7's required return or WACC differs from your Company data choice. That can be right, and then the note
+    should say why.
+  - Growth is at or above the required return.
+  - Multiples are selected (named, sourced peers, F8).
+- The guide reads the case and never changes it (tested).
+
+**Fingerprints.** After you record a call and save the case, send me the fingerprint and date (Track record page).
+With your yes, I add them to a public list in the repository: the fingerprint and date only, never the case (F7).
+
+**Tests.** 5 new: the three companies' notes, the checklist of an empty and a flagged case (the case is unchanged),
+the consistency flags, and the page with its *Start* button (ticker typed in, not fetched).
+
+**Browser test (on the computer, real ITC):**
+- The guide's *Start with ITC* opened Company data with ITC.NS typed in. Fetched and frozen.
+- Step 2: the link to ITC's consolidated statements was pasted, and the app read all ten lines.
+- Saving with no ticks was refused and named all ten lines. With nine ticks it named only Revenue. With all ten,
+  20 figures were saved.
+- Result: 16 match, Revenue differs (-13.0%), Total debt differs by definition. The choices are left open for you.
+- **Found and fixed:** the document, pages and link boxes stayed empty after reading the PDF; they now fill in.
+- The guide then showed ITC's notes and the checklist as open: 4 choices, 3 flags, proposals not decided.
+
+**What remains for A7c is your part:** value ITC, Microsoft and HDFC Bank in the app, record each call, save each case,
+and send me the fingerprints. Microsoft's official check needs the SEC contact address (A2c-2).

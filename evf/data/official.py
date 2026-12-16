@@ -44,12 +44,15 @@ class OfficialSettings:
     bases: dict
     standalone_note: str
     lines: tuple            # ((line, where), ...)
+    edgar: dict = None      # line -> {tags, kind, sum}: SEC EDGAR mapping (stage A2c-2)
 
 
 def build_settings(raw: dict) -> OfficialSettings:
     known = set(load_data_settings().lines)
     lines = tuple((x["line"], x["where"]) for x in raw["lines"])
-    bad = [ln for ln, _ in lines if ln not in known] + [ln for ln in raw["definition_differs"] if ln not in known]
+    edgar = dict(raw.get("edgar") or {})
+    bad = ([ln for ln, _ in lines if ln not in known] + [ln for ln in raw["definition_differs"] if ln not in known]
+           + [ln for ln in edgar if ln not in known])
     if bad:
         raise ValueError(f"official.yaml: not page 11 lines: {bad}")
     if raw["default_unit"] not in raw["units"]:
@@ -58,7 +61,8 @@ def build_settings(raw: dict) -> OfficialSettings:
         raise ValueError("official.yaml: threshold must be a small fraction such as 0.01")
     return OfficialSettings(float(raw["threshold"]), dict(raw["definition_differs"]),
                             {k: float(v) for k, v in raw["units"].items()}, raw["default_unit"],
-                            float(raw["unit_trap_tolerance"]), dict(raw["bases"]), raw["standalone_note"].strip(), lines)
+                            float(raw["unit_trap_tolerance"]), dict(raw["bases"]), raw["standalone_note"].strip(), lines,
+                            edgar)
 
 
 @lru_cache(maxsize=1)
@@ -100,9 +104,11 @@ def entry_rows(case, years: list, st: OfficialSettings | None = None) -> list[di
 
 
 def save_figures(case, rows: list[dict], years: list, *, unit: str, basis: str, document: str, pages: str = "",
-                 link: str = "", method: str = "typed", st: OfficialSettings | None = None) -> int:
+                 link: str = "", method: str = "typed", st: OfficialSettings | None = None,
+                 require_checked: bool = False, sources: dict | None = None) -> int:
     """Store the official figures (converted to millions). Returns how many figures were stored. Choices already made
-    are kept only where the figure is unchanged."""
+    are kept only where the figure is unchanged. With require_checked (figures the app read from a PDF), every line
+    holding a figure must be ticked 'Checked' by the analyst first (stage A2c-3)."""
     st = st or load_settings()
     if unit not in st.units:
         raise ValueError(f"Unknown unit '{unit}'.")
@@ -110,8 +116,8 @@ def save_figures(case, rows: list[dict], years: list, *, unit: str, basis: str, 
         raise ValueError(f"Unknown basis '{basis}'.")
     if not (document or "").strip():
         raise ValueError("Name the document the figures come from (for example 'ITC Annual Report 2025-26').")
-    names = {ln for ln, _ in st.lines}
-    entered, figures = {}, {}
+    names = {ln for ln, _ in st.lines} | (set(st.edgar or {}) if method == "edgar" else set())
+    entered, figures, read_from = {}, {}, dict(sources or {})
     for r in rows:
         ln = str(r.get("Line item") or "").strip()
         if ln not in names:
@@ -124,6 +130,14 @@ def save_figures(case, rows: list[dict], years: list, *, unit: str, basis: str, 
             if v is not None:
                 entered.setdefault(ln, {})[y] = v
                 figures.setdefault(ln, {})[y] = v * st.units[unit]
+        if ln in entered and r.get("Read from"):
+            read_from[ln] = str(r["Read from"])
+    if require_checked:
+        unticked = [str(r.get("Line item")) for r in rows if str(r.get("Line item") or "").strip() in entered
+                    and r.get("Checked") is not True]
+        if unticked:
+            raise ValueError("Compare each figure with the page shown and tick 'Checked' first. Not ticked: "
+                             + ", ".join(unticked) + ". (Or clear a figure you do not want to use.)")
     latest = max(years)
     if not any(latest in v for v in figures.values()):
         raise ValueError(f"Enter at least one figure for the latest year ({col(latest)}): it is required (decision E3).")
@@ -132,8 +146,25 @@ def save_figures(case, rows: list[dict], years: list, *, unit: str, basis: str, 
             if _figure(old, *k.split("|")) == _figure({"figures": figures}, *k.split("|"))}
     case.live_data["official"] = {"method": method, "unit": unit, "basis": basis, "document": document.strip(),
                                   "pages": (pages or "").strip(), "link": (link or "").strip(), "saved_at": now_iso(),
-                                  "entered": entered, "figures": figures, "choices": keep}
+                                  "entered": entered, "figures": figures, "choices": keep, "read_from": read_from}
     return sum(len(v) for v in figures.values())
+
+
+def save_edgar(case, symbol: str, contact: str, years: list, version: str, session=None,
+               st: OfficialSettings | None = None) -> tuple[int, list]:
+    """Fetch the 10-K figures from SEC EDGAR and store them as the official figures (in millions). Returns (figures
+    stored, lines with no official equivalent)."""
+    from evf.data import edgar as E
+    st = st or load_settings()
+    cik, facts = E.fetch_facts(symbol, contact, version, session)
+    found, none = E.map_facts(facts, years, st.edgar or {})
+    if not found:
+        raise ValueError("SEC EDGAR has no annual 10-K figures for this company's fiscal year ends.")
+    rows, src = E.rows_and_sources(found, years)
+    n = save_figures(case, rows, years, unit="millions", basis="consolidated", method="edgar", st=st,
+                     document=f"SEC EDGAR company facts, 10-K filings of {facts.get('entityName') or symbol} "
+                              f"(CIK {cik})", link=E.FILING_URL.format(cik=cik), sources=src)
+    return n, none
 
 
 def clear(case) -> None:
@@ -210,8 +241,10 @@ def compare(case, st: OfficialSettings | None = None) -> list[Row]:
     ya = yahoo_amounts(case)
     years = sorted({y for v in off["figures"].values() for y in v}, reverse=True)
     out = []
+    names = [ln for ln, _ in st.lines] + [ln for ln in (st.edgar or {}) if ln in off["figures"]
+                                          and ln not in dict(st.lines)]
     for y in years:
-        for ln, _ in st.lines:
+        for ln in names:
             o, v = _figure(off, ln, y), (ya.get(ln) or {}).get(y)
             if o is None:
                 out.append(Row(ln, y, v, None, None, NOT_ENTERED))
@@ -320,5 +353,7 @@ def source_text(case) -> str:
     if not off:
         return ""
     st = load_settings()
+    how = {"pdf": "read from the PDF by the app and checked line by line by you",
+           "edgar": "fetched from SEC EDGAR"}.get(off.get("method"), f"entered in {off['unit']}")
     return (f"{off['document']}" + (f", pages {off['pages']}" if off.get("pages") else "")
-            + f" ({st.bases[off['basis']].split(' (')[0].lower()}, entered in {off['unit']})")
+            + f" ({st.bases[off['basis']].split(' (')[0].lower()}, {how})")

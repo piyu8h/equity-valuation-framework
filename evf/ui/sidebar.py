@@ -42,6 +42,10 @@ def _module_state(p: ReadingPack, c: CaseState, an: CaseAnalysis, mid: str) -> s
     return "not_started"
 
 
+def module_states(p: ReadingPack, c: CaseState, an: CaseAnalysis) -> dict:
+    return {m["id"]: _module_state(p, c, an, m["id"]) for m in p.modules}
+
+
 def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     sb = st.sidebar
     sb.markdown("### Equity Valuation Framework")
@@ -112,6 +116,11 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
             mod = p.module(u["module"]) if u["module"] != "?" else None
             st.markdown(f"- {'**' if u['critical'] else ''}{u['label']}{'**' if u['critical'] else ''}: {u['status']}"
                         + (f" (Module {mod['number']})" if mod else ""))
+    if sb.button("Worked case guide", key=wkey(c, "nav", "guide"), width="stretch", icon=":material/checklist:",
+                 type="primary" if c.nav.get("module") == "guide" else "secondary",
+                 help="Every judgement a real case needs, with its evidence (ITC, Microsoft, HDFC Bank)"):
+        go("guide")
+        st.rerun()
     if sb.button("Decision log", key=wkey(c, "nav", "log"), width="stretch", icon=":material/history_edu:",
                  type="primary" if c.nav.get("module") == "log" else "secondary",
                  help="Every judgement, override and choice, with its reason and date"):
