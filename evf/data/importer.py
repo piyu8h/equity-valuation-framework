@@ -4,7 +4,8 @@ No Streamlit here. Rules (docs/17, docs/18):
 * Nothing enters the case without a click: freeze, each decision and each of the three "bring in" groups is separate.
 * The snapshot is frozen as fetched, so a saved case reproduces after the live data changes (P3, P5).
 * Checks flag, never correct: a decision changes only what the analyst chose (P8); an open flag stays in the report.
-* Only observed figures are brought in. Growth rates, expected ROE and WACC are judgements and are never filled in.
+* Only observed figures are brought in. Growth rates and expected ROE are judgements and are never filled in. WACC
+  is brought in only when the analyst chose the app's proposal, with a reason (A7a, docs/20 F3).
 """
 from __future__ import annotations
 
@@ -42,9 +43,12 @@ PROPOSAL_CHOICES = {
     "beta": [("b5", "5-year weekly beta"), ("b2", "2-year weekly beta"), ("adj", "Adjusted (Blume) beta")],
     "d0": [("ttm", "Paid in the last 12 months"), ("fiscal", "Declared in the latest fiscal year"),
            ("cashflow", "Cash-flow statement dividends / shares")],
+    "wacc": [("proposed", "Use the proposed WACC"),
+             ("own", "Not this one: I will set my own WACC in Module 7")],
 }
 DECIDED_BY_PROPOSAL = {"C2": "beta", "C3": "d0"}
-NEVER = ("g", "g1", "g2", "n", "roe", "wacc", "synergies", "liq_costs", "corporate_costs")
+NEVER = ("g", "g1", "g2", "n", "roe", "synergies", "liq_costs", "corporate_costs")
+RD_HIGH = 20.0            # % pre-tax cost of debt above which the proposal is flagged
 
 
 def now_iso() -> str:
@@ -157,6 +161,72 @@ def chosen_d0(case, d: Draft, raw: dict, factor: float | None) -> tuple[float, s
     return paid * factor / sh, f"cash-flow statement dividends paid / shares, fiscal year to {y0}"
 
 
+def wacc_proposal(case, d: Draft) -> dict:
+    """The WACC proposal from the frozen data (A7a, docs/20 section 4). Returns {"ok": False, "why": ...} when it
+    cannot or should not be offered; otherwise the parts, each with its evidence, and flags (shown, never corrected).
+    Equity at market value (price x shares), debt at book value (a proxy: no market value is fetched)."""
+    dec = case.live_data.get("decisions") or {}
+    if (dec.get("C10") or {}).get("choice") == "confirm" or case.facts.get("asset_type") == "financial_institution":
+        return {"ok": False, "why": "not offered for a bank or insurer: debt is its raw material, so WACC and FCFF are "
+                                    "not meaningful (use the dividend or residual income model)"}
+    if any(k.id == "C10" for k in d.flags) and not dec.get("C10"):
+        return {"ok": False, "why": "decide check C10 first (is this a bank or insurer?)"}
+    raw = case.live_data["snapshot"]
+    f = factor(case, d, raw)
+    if f is None:
+        return {"ok": False, "why": "the statements are in another currency: decide check C1 first"}
+    r = chosen_r(case, d)
+    if not r:
+        return {"ok": False, "why": "choose a beta first: the cost of equity comes from it"}
+    y0 = d.years[-1] if d.years else None
+    prev = d.years[-2] if len(d.years) >= 2 else None
+    price, shares = (raw.get("meta") or {}).get("price"), raw.get("shares")
+    debt = _fy_amounts(d, "Total debt")
+    pt, tax = _fy_amounts(d, "Pre-tax income").get(y0), _fy_amounts(d, "Income tax expense").get(y0)
+    if not price or not shares or debt.get(y0) is None or not pt or pt <= 0 or tax is None:
+        return {"ok": False, "why": "the price, shares, latest debt or pre-tax income is missing from the data"}
+    E, D = price * shares / 1e6, debt[y0] * f
+    flags = []
+    t = tax / pt * 100
+    interest = _fy_amounts(d, "Interest expense").get(y0)
+    if D <= 0:
+        rd, rd_note = 0.0, "no debt: the WACC equals the cost of equity"
+    elif not interest:
+        return {"ok": False, "why": "interest expense is missing, so the cost of debt cannot be estimated"}
+    else:
+        both = [v for v in (debt.get(y0), debt.get(prev)) if v]
+        avg = sum(both) / len(both)
+        rd = abs(interest) / avg * 100
+        rd_note = (f"interest expense {abs(interest):,.0f} / average total debt {avg:,.0f} "
+                   f"({' and '.join(y for y in (prev, y0) if y and debt.get(y))}), millions")
+        k = d.cost_of_equity or {}
+        if k.get("rf") is not None and rd < k["rf"]:
+            flags.append(f"The cost of debt ({rd:.2f}%) is below the risk-free rate ({k['rf']:.2f}%): interest may "
+                         "be capitalised or netted, or the debt includes interest-free items such as leases.")
+        if rd > RD_HIGH:
+            flags.append(f"The cost of debt ({rd:.2f}%) is above {RD_HIGH:.0f}%: interest may include other finance "
+                         "costs, or debt was low for part of the year.")
+        if prev and debt.get(prev) and not 0.5 <= debt[y0] / debt[prev] <= 2:
+            flags.append(f"Debt moved from {debt[prev]:,.0f} to {debt[y0]:,.0f} million in the latest year: the "
+                         "average may misstate the cost of the debt now held.")
+    we, wd = E / (E + D), D / (E + D)
+    w = we * r[0] + wd * rd * (1 - t / 100)
+    note = (f"WACC proposal: equity {we:.1%} at market value x cost of equity {r[0]:.2f}% + debt {wd:.1%} at book "
+            f"value x pre-tax cost of debt {rd:.2f}% x (1 - tax {t:.1f}%); fiscal year to {y0}, frozen "
+            f"{case.live_data['frozen_at'][:10]}")
+    return {"ok": True, "wacc": w, "re": r[0], "re_note": r[1], "rd": rd, "rd_note": rd_note, "tax": t,
+            "E": E, "D": D, "we": we, "wd": wd, "price": price, "shares_m": shares / 1e6, "year": y0,
+            "currency": valuation_currency(raw), "flags": flags, "note": note}
+
+
+def chosen_wacc(case, d: Draft) -> tuple[float, str] | None:
+    pick = (case.live_data.get("proposals") or {}).get("wacc")
+    if not pick or pick["choice"] != "proposed":
+        return None
+    p = wacc_proposal(case, d)
+    return (p["wacc"], p["note"]) if p["ok"] else None
+
+
 def factor(case, d: Draft, raw: dict) -> float | None:
     """Statement currency -> valuation (share price) currency. None: amounts cannot be brought into Module 7."""
     px, fin = (raw.get("meta") or {}).get("currency"), raw.get("statement_currency")
@@ -236,6 +306,9 @@ def starting_values(case, d: Draft) -> tuple[dict, list]:
     r = chosen_r(case, d)
     if r:
         out["r"] = (r[0], CALC, r[1])
+    w = chosen_wacc(case, d)
+    if w:
+        out["wacc"] = (w[0], CALC, w[1] + " (your choice, Company data step 4)")
     d0 = chosen_d0(case, d, raw, f)
     if d0:
         out["d0"] = (d0[0], LIVE if (case.live_data["proposals"]["d0"]["choice"] != "cashflow") else CALC,
@@ -316,7 +389,8 @@ def starting_values(case, d: Draft) -> tuple[dict, list]:
 
 def apply_starting_values(case, values: dict, selected: list, specs_for) -> list:
     """Write the values into the selected calculators where the input exists. specs_for(method, mode) -> specs.
-    Returns [(method, mode, key)] written. Judgement inputs (growth, expected ROE, WACC) are never written."""
+    Returns [(method, mode, key)] written. Judgement inputs (growth, expected ROE) are never written; WACC only when
+    the analyst chose the proposal."""
     from evf.calcs import registry as R
     done = []
     for m in selected:
@@ -328,7 +402,7 @@ def apply_starting_values(case, values: dict, selected: list, specs_for) -> list
                 continue
             v = values.get(f"metric:{mode}") if s.key == "metric" else values.get(s.key)
             if v:
-                params[s.key] = {"value": v[0], "provenance": v[1], "note": v[2]}
+                params[s.key] = {"value": v[0], "provenance": v[1], "note": v[2], "at": now_iso()}
                 done.append((m, mode, s.key))
     return done
 

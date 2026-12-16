@@ -43,8 +43,8 @@ HOW = [
     "and everything below works there too.",
     "**Checks flag, never correct.** Ten checks built from the real-data audit (doc 16). Each flag needs your "
     "decision and a reason; an open flag stays visible in the report.",
-    "**Only observed figures are brought in.** Growth rates, expected ROE and WACC are your judgements: never filled "
-    "in. Beta, the required return and D0 are proposals you choose between, with a reason.",
+    "**Only observed figures are brought in.** Growth rates and expected ROE are your judgements: never filled in. "
+    "Beta, the required return, D0 and the WACC are proposals you choose between, with a reason.",
     "**Stored only when you freeze.** Before that, fetched data sits in this session's memory for up to an hour. "
     "After freezing it is part of your case: *Save case* writes it to your file; *New analysis* erases it.",
     "Educational tool. Not investment advice.",
@@ -328,8 +328,37 @@ def _proposals_frozen(c: CaseState, d: Draft):
         else:
             st.write("No dividends paid in the last 12 months (or the history could not be fetched): no D0 proposed.")
     with st.container(border=True):
+        st.markdown("**WACC** (for the FCFF model)")
+        _wacc(c, d, props.get("wacc"))
+    with st.container(border=True):
         st.markdown("**Growth and payout history**")
         _growth(d)
+
+
+def _wacc(c: CaseState, d: Draft, current: dict | None):
+    p = I.wacc_proposal(c, d)
+    if not p["ok"]:
+        st.write("No WACC proposed: " + p["why"] + ".")
+        return
+    cur = p["currency"] or ""
+    st.dataframe(pd.DataFrame([
+        {"Part": "Cost of equity", "Value": f"{p['re']:.2f}%", "Evidence": "your beta choice: " + p["re_note"]},
+        {"Part": "Pre-tax cost of debt", "Value": f"{p['rd']:.2f}%", "Evidence": p["rd_note"]},
+        {"Part": "Tax rate", "Value": f"{p['tax']:.1f}%",
+         "Evidence": f"income tax / pre-tax income, year to {p['year']} (the same as Module 7's)"},
+        {"Part": "Equity weight", "Value": f"{p['we']:.1%}",
+         "Evidence": f"market value: price {p['price']:,.2f} x {p['shares_m']:,.1f} m shares = {p['E']:,.0f} m {cur}"},
+        {"Part": "Debt weight", "Value": f"{p['wd']:.1%}",
+         "Evidence": f"book value {p['D']:,.0f} m {cur}: a proxy, as no market value of debt is fetched"},
+        {"Part": "= WACC", "Value": f"{p['wacc']:.2f}%", "Evidence": "equity weight x cost of equity + debt weight x "
+                                                                     "cost of debt x (1 - tax)"},
+    ]), hide_index=True, width="stretch")
+    for f in p["flags"]:
+        st.warning(f, icon=":material/flag:")
+    st.caption("Using it brings the WACC into the FCFF model with the starting values (step 5), tagged *Calculated*. "
+               "To change one part, choose *my own* and use the WACC helper in Module 7 (the same formula).")
+    _decision_form(c, "wacc", "Use", I.PROPOSAL_CHOICES["wacc"], current,
+                   lambda ch, why: I.choose(c, "wacc", ch, why))
 
 
 def _bring_in(p: ReadingPack, c: CaseState, d: Draft):
@@ -392,7 +421,8 @@ def _bring_in(p: ReadingPack, c: CaseState, d: Draft):
         for s in skipped:
             st.warning(s, icon=":material/block:")
         st.caption("Latest fiscal year only: amounts in millions, shares in millions, per-share figures in the share "
-                   "price currency. Never brought in: growth rates, years of high growth, expected ROE, WACC.")
+                   "price currency. Never brought in: growth rates, years of high growth, expected ROE; the WACC only "
+                   "if you chose the proposal in step 4.")
         if not sel:
             st.info("Choose your methods in Module 6 first: the values go into the selected calculators only.")
             if st.button("Go to Module 6", key=wkey(c, "imp_to_m6")):

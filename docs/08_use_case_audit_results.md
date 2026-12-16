@@ -1,6 +1,6 @@
 # Use-case audit - generated results
 
-Generated 2026-12-16 10:34 by `tools/audit_use_cases.py` from `tests/use_cases.yaml` in 18 s. Do not edit by hand. The written audit with findings is `docs/08_use_case_audit.md`.
+Generated 2026-12-16 11:10 by `tools/audit_use_cases.py` from `tests/use_cases.yaml` in 22 s. Do not edit by hand. The written audit with findings is `docs/08_use_case_audit.md`.
 
 **174 checks passed, 0 failed.** All ten use cases ran in ONE app session with New analysis + confirmation between each.
 
@@ -55,7 +55,7 @@ Hand calculation, multiples: median(1.1, 1.2, 1.3, 1.5) = 1.25;  1.25 x 30 = 37.
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID 733aa7ad843d |
+| [Standing] Starts from an empty case | PASS | case ID 2231fa668e32 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Primary is one of ['ddm', 'ri'] | PASS | primary = ['ddm'] |
 | [Method] Not primary: ['fcff', 'fcfe'] | PASS | primary = ['ddm'] |
@@ -74,7 +74,7 @@ Hand calculation, multiples: median(1.1, 1.2, 1.3, 1.5) = 1.25;  1.25 x 30 = 37.
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Dividend discount model, Residual income, Relative valuation (multiples) |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 10,704 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 11,921 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -110,7 +110,7 @@ Hand calculation, fcfe: FCFE 525.00, 551.25, 578.81 discounted at 12% = 1,320.19
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID e428a0b6562a |
+| [Standing] Starts from an empty case | PASS | case ID 8c89b1a698fa |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Primary is one of ['fcfe', 'fcff'] | PASS | primary = ['fcfe'] |
 | [Method] Not primary: ['ddm', 'multiples'] | PASS | primary = ['fcfe'] |
@@ -124,7 +124,7 @@ Hand calculation, fcfe: FCFE 525.00, 551.25, 578.81 discounted at 12% = 1,320.19
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Free cash flow to equity |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 8,248 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 10,185 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -163,7 +163,7 @@ Hand calculation, multiples: median(8, 10, 12) = 10;  10 x 2.5 = 25.00
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID ef2ca9a0af14 |
+| [Standing] Starts from an empty case | PASS | case ID da6331267125 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Asset-based valuation: verdict in ['primary', 'supporting'] | PASS | got primary (C +2, D +2, P +0; rules A-C1, A-D1) |
 | [Method] Liquidation value: verdict in ['not_appropriate'] | PASS | got not_appropriate (C +0, D +2, P +0; rules L-C3, L-D1, L-D2) |
@@ -176,7 +176,7 @@ Hand calculation, multiples: median(8, 10, 12) = 10;  10 x 2.5 = 25.00
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Relative valuation (multiples), Asset-based valuation |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 8,892 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 10,318 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -204,7 +204,7 @@ Advisories: AV5, AV8, AV11, AV13 · Consistency checks: none · Unresolved: none
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID 18bc58439308 |
+| [Standing] Starts from an empty case | PASS | case ID 3e2836924850 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Not primary: ['ddm', 'fcfe', 'fcff', 'ri', 'multiples', 'asset_based', 'sotp', 'liquidation'] | PASS | primary = none |
 | [Method] Dividend discount model (DDM): verdict in ['not_appropriate'] | PASS | got not_appropriate (C -1, D -1, P +1; rules D-C4, D-C6, D-D2, D-P1) |
@@ -253,7 +253,7 @@ Hand calculation, fcfe: FCFE 312.00, 324.48, 337.46, 350.96, 365.00 at 9% = 1,30
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID 33b39ad1fe2f |
+| [Standing] Starts from an empty case | PASS | case ID 6de3bae74fda |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Primary is one of ['ddm', 'fcfe', 'fcff'] | PASS | primary = ['ddm'] |
 | [Method] Not primary: ['multiples'] | PASS | primary = ['ddm'] |
@@ -263,7 +263,7 @@ Hand calculation, fcfe: FCFE 312.00, 324.48, 337.46, 350.96, 365.00 at 9% = 1,30
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Dividend discount model, Free cash flow to equity |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 8,784 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 10,686 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -302,7 +302,7 @@ Hand calculation, multiples: median(7, 8, 9, 10) = 8.5; EV = 8.5 x 700 = 5,950; 
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID 83918c61230f |
+| [Standing] Starts from an empty case | PASS | case ID 83600eb8ba47 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Primary is one of ['fcff'] | PASS | primary = ['fcff'] |
 | [Method] Dividend discount model (DDM): verdict in ['not_appropriate'] | PASS | got not_appropriate (C +4, D +2, P +0; rules D-C1, D-C2, D-C5, D-D1, D-D2, D-P2) |
@@ -316,7 +316,7 @@ Hand calculation, multiples: median(7, 8, 9, 10) = 8.5; EV = 8.5 x 700 = 5,950; 
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Free cash flow to the firm, Relative valuation (multiples) |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 10,413 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 11,886 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -355,7 +355,7 @@ Hand calculation, multiples: median(6, 7, 8) = 7; EV = 8,400; equity 5,400 / 200
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID e03653fe2ff7 |
+| [Standing] Starts from an empty case | PASS | case ID 0634f5a6a847 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Primary is one of ['fcff'] | PASS | primary = ['fcff'] |
 | [Method] Not primary: ['fcfe', 'ddm'] | PASS | primary = ['fcff'] |
@@ -373,7 +373,7 @@ Hand calculation, multiples: median(6, 7, 8) = 7; EV = 8,400; equity 5,400 / 200
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Free cash flow to the firm, Relative valuation (multiples) |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 10,886 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 13,539 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -409,7 +409,7 @@ Hand calculation, ddm: 1.5 x 1.03 / (0.09 - 0.03) = 25.75
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID c4b672848c31 |
+| [Standing] Starts from an empty case | PASS | case ID e0e6370e0002 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Not primary: ['ri'] | PASS | primary = none |
 | [Method] No primary, and the reason is 'quality' | PASS | primary = none; reason = quality; leaders = ['ddm'] |
@@ -424,7 +424,7 @@ Hand calculation, ddm: 1.5 x 1.03 / (0.09 - 0.03) = 25.75
 | [Report] mentions 'Accelerating or premature revenue recognition' | PASS |  |
 | [Report] mentions 'Off-balance-sheet financing' | PASS |  |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 8,742 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 10,147 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -463,7 +463,7 @@ Hand calculation, asset_based: (450 + 900 + 380) - 400 = 1,330; / 50 = 26.60
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID b26d89e9a638 |
+| [Standing] Starts from an empty case | PASS | case ID 8a7757a98c90 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Primary is one of ['liquidation'] | PASS | primary = ['liquidation'] |
 | [Method] Dividend discount model (DDM): verdict in ['not_appropriate'] | PASS | got not_appropriate (C -1, D -1, P +1; rules G1, D-C4, D-C6, D-C7, D-D2, D-P1) |
@@ -481,7 +481,7 @@ Hand calculation, asset_based: (450 + 900 + 380) - 400 = 1,330; / 50 = 26.60
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Asset-based valuation, Liquidation value |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 9,543 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 10,557 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |
 
@@ -518,7 +518,7 @@ Hand calculation, multiples: median(12, 14, 16) = 14;  14 x 4 = 56.00
 
 | Check | Result | Detail |
 |---|---|---|
-| [Standing] Starts from an empty case | PASS | case ID 82f00efc3650 |
+| [Standing] Starts from an empty case | PASS | case ID 9d9ba2018ec1 |
 | [Standing] Case opens at Module 6 without error | PASS | 6. Methodology selection |
 | [Method] Not primary: ['sotp'] | PASS | primary = ['ddm'] |
 | [Rules] sotp fires ['S-C2'] | PASS | fired: S-C2, S-D1, S-P2 |
@@ -529,6 +529,6 @@ Hand calculation, multiples: median(12, 14, 16) = 14;  14 x 4 = 56.00
 | [Standing] Modules 7-9 open without error | PASS | 9. Research report |
 | [Report] 14 sections, marked DRAFT | PASS | unresolved critical assumptions: Valuation perspective; the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Relative valuation (multiples) |
 | [Report] No wording that infers misconduct | PASS | none found |
-| [Report] PDF and Excel exports are valid | PASS | PDF 8,502 bytes |
+| [Report] PDF and Excel exports are valid | PASS | PDF 9,858 bytes |
 | [Isolation] No data from earlier use cases | PASS | clean |
 | [Reset] New analysis + confirm leaves an empty case and no leftover state | PASS | 0 leftover keys |

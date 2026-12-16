@@ -112,6 +112,11 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
             mod = p.module(u["module"]) if u["module"] != "?" else None
             st.markdown(f"- {'**' if u['critical'] else ''}{u['label']}{'**' if u['critical'] else ''}: {u['status']}"
                         + (f" (Module {mod['number']})" if mod else ""))
+    if sb.button("Decision log", key=wkey(c, "nav", "log"), width="stretch", icon=":material/history_edu:",
+                 type="primary" if c.nav.get("module") == "log" else "secondary",
+                 help="Every judgement, override and choice, with its reason and date"):
+        go("log")
+        st.rerun()
     if an.alerts:
         with sb.expander(f"Consistency checks ({len(an.alerts)})", icon=":material/rule:"):
             for a in an.alerts:

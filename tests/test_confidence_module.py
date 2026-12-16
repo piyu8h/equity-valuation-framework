@@ -160,7 +160,7 @@ def test_report_appendix_and_excel_sheets_only_with_a_transcript():
     assert "do not change any value in this report" in md and "| 3 | Priya Nair |" in md
     # the valuation sections are unchanged by the transcript
     plain = build_case(PACK, EX[sorted(EX)[0]])
-    assert md.split("## 15.")[0].rstrip() == to_markdown(build_report(PACK, plain, analyse(PACK, plain))).rstrip()
+    assert md.split("## 15.")[0].rstrip() == to_markdown(build_report(PACK, plain, analyse(PACK, plain))).split("## 15.")[0].rstrip()
     xl = pd.ExcelFile(io.BytesIO(to_excel(PACK, case, an, rep)))
     assert {"Confidence summary", "Confidence answers"} <= set(xl.sheet_names)
     answers = pd.read_excel(xl, "Confidence answers")

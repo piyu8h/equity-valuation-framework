@@ -173,12 +173,13 @@ def test_save_and_load_keep_units_and_old_files_still_load():
 # ---------------- report and workbook ----------------
 def test_report_appendix_numbering_and_valuation_unchanged():
     plain = build_case(PACK, EX["s2"])
-    base_md = to_markdown(build_report(PACK, plain, analyse(PACK, plain))).rstrip()
+    base_md = to_markdown(build_report(PACK, plain, analyse(PACK, plain))).split("## 15.")[0].rstrip()
     case = build_case(PACK, EX["s2"])
     case.historicals = [dict(r) for r in SAMPLE]
     md = to_markdown(build_report(PACK, case, analyse(PACK, case)))
     assert "## 15. Appendix: fundamental analysis (supplementary)" in md          # no transcript: comes 15th
     assert md.split("## 15.")[0].rstrip() == base_md
+    assert "## 16. Appendix: decision log" in md                                  # A7a: the log comes last
     assert "| Return on equity (ROE) | Y0 (latest) | 21.3% | rising |" in md
     assert "DuPont (Y0 (latest)): ROE 21.3%" in md
     from evf.nlp.case_link import sample_text

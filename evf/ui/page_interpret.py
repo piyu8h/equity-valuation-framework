@@ -13,6 +13,7 @@ from evf.config_loader import ReadingPack
 from evf.session.state import CaseState
 from evf.ui.common import as_float, go, learn_panel, money, wkey
 from evf.ui.pages_interview import module_header
+from evf.track.log import stamped
 
 APPROACHES = {"primary": "Rely on the primary method", "range": "State a range and a point estimate",
               "weights": "Explicit weights (with rationale)"}
@@ -68,6 +69,7 @@ def render_interpretation(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     # ---- conclusion approach (FR-8.2)
     st.subheader("Your conclusion: no mechanical averaging")
     st.caption("The reading's point is to understand why the estimates differ (R17 p7), not to average them.")
+    before = {k: interp.get(k) for k in ("approach", "approach_rationale", "approach_at")}
     approach = st.radio("How will you conclude?", list(APPROACHES), format_func=APPROACHES.get, horizontal=True,
                         index=list(APPROACHES).index(interp.get("approach", "primary")), key=wkey(c, "approach"))
     interp["approach"], interp["approach_label"] = approach, APPROACHES[approach]
@@ -99,6 +101,9 @@ def render_interpretation(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     why = st.text_area("Rationale for this conclusion (required)", value=interp.get("approach_rationale", ""),
                        key=wkey(c, "concl_why"), height=80)
     interp["approach_rationale"] = why.strip()
+    at = stamped(before, interp, ("approach", "approach_rationale"), "approach_at") if why.strip() else ""
+    if at:
+        interp["approach_at"] = at                                      # decision log (A7a)
     if point is not None:
         st.metric("Concluded value per share (analyst judgement)", money(point, cur))
     if not why.strip():

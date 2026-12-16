@@ -266,7 +266,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     sections.append(s)
 
     for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
-              live_data_section(case)):
+              live_data_section(case), decision_log_section(pack, case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -413,11 +413,29 @@ def live_data_section(case: CaseState) -> Section | None:
         lines.append(f"Required return proposal: {r[0]:.2f}% ({r[1]})")
     if props.get("d0"):
         lines.append(f"D0: {I.choice_label('d0', props['d0']['choice'])} (reason: {props['d0']['reason']})")
+    if props.get("wacc"):
+        w = I.chosen_wacc(case, d)
+        lines.append(f"WACC: {I.choice_label('wacc', props['wacc']['choice'])}" + (f" {w[0]:.2f}% ({w[1]})" if w else "")
+                     + f" (reason: {props['wacc']['reason']})")
     s.bullets(lines, JUDGEMENT)
     imp = ld.get("imported") or {}
     names = {"facts": "Module 1 facts", "history": "page 11 history table", "inputs": "Module 7 starting values"}
     s.bullets([f"Brought into the case: {names[g]} ({v['at'][:16].replace('T', ' ')} UTC)" for g, v in imp.items()
                if g in names] or ["Nothing has been brought into the case from this data yet."], FACT)
+    return s
+
+
+def decision_log_section(pack: ReadingPack, case: CaseState) -> Section | None:
+    """Appendix: the decision log (A7a). Every judgement, override, assumption and choice, with reason and date."""
+    from evf.track import log as L
+    entries = L.decision_log(pack, case)
+    if not entries:
+        return None
+    s = Section(19, "Appendix: decision log")
+    s.para(f"{len(entries)} entries, {L.open_count(entries)} open. Each judgement, override, assumption and choice in "
+           f"this case with the analyst's reason and when it was made (UTC). '{L.NO_DATE}' marks entries made before "
+           "dates were kept or loaded from a practice case: no date is invented.", NOTE)
+    s.table(L.COLUMNS, [e.row() for e in entries], JUDGEMENT)
     return s
 
 

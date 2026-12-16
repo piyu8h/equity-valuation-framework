@@ -187,7 +187,7 @@ def scenario(at: AppTest, sid: str, earlier_names: list[str]) -> tuple[Checks, d
 
     # ---------- 6. Report and exports
     rep = build_report(PACK, c, an)
-    ck.check("Report has all 14 sections", [s.number for s in rep.sections] == list(range(1, 15)))
+    ck.check("Report has all 14 sections", [s.number for s in rep.sections if not s.title.startswith("Appendix")] == list(range(1, 15)))
     ck.check("Report is marked DRAFT because of illustrative inputs",
              rep.draft and any("illustrative" in r for r in rep.draft_reasons), "; ".join(rep.draft_reasons))
     ck.check("Draft warning is visible on the report screen", "illustrative" in page9.lower())

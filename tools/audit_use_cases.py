@@ -160,7 +160,7 @@ def audit_case(at: AppTest, uid: str, uc: dict, earlier: list[str]) -> tuple[Che
     page9 = all_text(at)
     rep = build_report(PACK, c, an)
     md = to_markdown(rep)
-    ck.check("[Report] 14 sections, marked DRAFT", [s.number for s in rep.sections] == list(range(1, 15)) and rep.draft,
+    ck.check("[Report] 14 sections, marked DRAFT", [s.number for s in rep.sections if not s.title.startswith("Appendix")] == list(range(1, 15)) and rep.draft,
              "; ".join(rep.draft_reasons))
     for phrase in exp.get("report_contains", []):
         ck.check(f"[Report] mentions '{phrase}'", phrase in md)

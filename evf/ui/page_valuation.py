@@ -14,6 +14,7 @@ from evf.session.state import CaseState
 from evf.ui.common import as_float, clean_value, go, money, prov_badge, replace_table, table_editor, typed_frame, wkey
 from evf.fundamentals.ratios import load_settings, module7_summary, with_all_lines
 from evf.ui.pages_interview import module_header
+from evf.track.log import stamped
 
 # The shared history table (Module 7 and page 11): lines and years come from config/fundamentals/ratios.yaml.
 HIST_ITEMS = list(load_settings().lines)
@@ -59,14 +60,18 @@ def _param_editor(c: CaseState, method: str, mode: str, specs: list, raw: dict) 
     out = {}
     for s, rec in zip(specs, edited.to_dict("records")):
         v = clean_value(rec.get("Value"))
-        out[s.key] = {"value": None if v is None else float(v),
-                      "provenance": clean_value(rec.get("Provenance")) or "User-provided", "note": clean_value(rec.get("Note"))}
+        new = {"value": None if v is None else float(v),
+               "provenance": clean_value(rec.get("Provenance")) or "User-provided", "note": clean_value(rec.get("Note"))}
+        at = stamped(raw.get(s.key), new, ("value", "provenance", "note"))   # decision log (A7a)
+        out[s.key] = {**new, **({"at": at} if at else {})}
     return out
 
 
 def _set_param(c: CaseState, method: str, mode: str, key: str, value: float, provenance: str, note: str):
     entry = c.inputs.setdefault(method, {"mode": mode, "params": {}, "rows": {}})
-    entry.setdefault("params", {}).setdefault(mode, {})[key] = {"value": value, "provenance": provenance, "note": note}
+    from evf.data.importer import now_iso
+    entry.setdefault("params", {}).setdefault(mode, {})[key] = {"value": value, "provenance": provenance, "note": note,
+                                                               "at": now_iso()}
     st.session_state.pop(wkey(c, "params", method, mode), None)
     st.session_state.pop(wkey(c, "params", method, mode) + ":base", None)
 
@@ -256,7 +261,9 @@ def adjustments_panel(c: CaseState):
             pct = cols[0].number_input(label, value=as_float(cur.get("pct")), min_value=0.0, max_value=100.0, key=wkey(c, "adj", key))
             why = cols[1].text_input("Rationale", value=cur.get("rationale", ""), key=wkey(c, "adjwhy", key))
             if pct:
-                adj[key] = {"pct": pct, "rationale": why}
+                new = {"pct": pct, "rationale": why}
+                at = stamped(cur, new, ("pct", "rationale"))
+                adj[key] = {**new, **({"at": at} if at else {})}
                 if not why.strip():
                     cols[1].error("Rationale required.")
             else:

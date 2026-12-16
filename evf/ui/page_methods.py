@@ -9,6 +9,7 @@ from evf.interview import flow
 from evf.session.state import CaseState
 from evf.ui.common import go, source_badge, verdict_badge, wkey
 from evf.ui.pages_interview import module_header
+from evf.track.log import stamped
 from evf.ui.widgets import render_step_body
 
 
@@ -96,6 +97,9 @@ def render_methods(p: ReadingPack, c: CaseState):
                     reason = st.text_area("Override rationale (required): why use this method despite the engine's verdict?",
                                           value=sel.get("override_reason", ""), key=wkey(c, "ovr", r.method_id), height=70)
                     entry["override_reason"] = reason.strip()
+                    at = stamped(sel, entry, ("override_reason", "role"), "override_at") if reason.strip() else ""
+                    if at:
+                        entry["override_at"] = at
                     if not reason.strip():
                         st.error("Please document your rationale. It will appear in the report.")
                 c.selection[r.method_id] = entry

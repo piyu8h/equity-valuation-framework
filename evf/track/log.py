@@ -1,0 +1,131 @@
+"""The decision log (A7a, docs/20 F6): every judgement, override, assumption and choice in one dated table.
+
+Built from what the case already records; nothing is stored twice. Entries recorded before dates were kept say
+"date not recorded": a date is never invented.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from evf.calcs import registry as R
+
+NO_DATE = "date not recorded"
+JUDGEMENT_KEYS = ("g", "g1", "g2", "n", "roe", "wacc", "r")
+ADJ_LABELS = {"control_premium": "Control premium", "dlom": "Discount for lack of marketability",
+              "illiquidity": "Illiquidity discount"}
+
+
+@dataclass
+class Entry:
+    area: str
+    item: str
+    decision: str
+    reason: str
+    at: str          # ISO time, or "" when not recorded
+
+    @property
+    def when(self) -> str:
+        return self.at[:16].replace("T", " ") + " UTC" if self.at else NO_DATE
+
+    def row(self) -> list:
+        return [self.area, self.item, self.decision, self.when, self.reason or "-"]
+
+
+COLUMNS = ["Area", "Item", "Decision", "When", "Reason"]
+
+
+def stamped(prev: dict | None, new: dict, keys, at_key: str = "at") -> str:
+    """The time to record with an entry: kept when the decision did not change, now when it did. An entry with no
+    recorded time stays undated until it changes (never back-dated)."""
+    from evf.data.importer import now_iso
+    prev = prev or {}
+    if all(prev.get(k) == new.get(k) for k in keys):
+        return prev.get(at_key, "")
+    return now_iso()
+
+
+def _num(v, unit):
+    if v is None:
+        return "empty"
+    return f"{v:,.2f}%" if unit == "pct" else f"{v:,.4g}"
+
+
+def decision_log(pack, case) -> list[Entry]:
+    from evf.interview import flow
+    out: list[Entry] = []
+    for u in flow.unresolved_items(pack, case.facts):
+        mod = pack.module(u["module"]) if u["module"] != "?" else None
+        out.append(Entry(f"Unresolved assumption{' (Module ' + str(mod['number']) + ')' if mod else ''}",
+                         u["label"] + (" (critical)" if u["critical"] else ""), f"OPEN: {u['status']}", "", ""))
+
+    for m, sel in (case.selection or {}).items():
+        if sel.get("override_reason") is not None and m in R.CALCULATORS:
+            verdict = (case.selection_basis or {}).get(m, "?")
+            out.append(Entry("Module 6 method choice", R.CALCULATORS[m].title,
+                             f"used as {sel.get('role', 'supporting')} against the engine's verdict '{verdict}'",
+                             sel.get("override_reason") or "OPEN: no rationale written", sel.get("override_at", "")))
+
+    for m, entry in (case.inputs or {}).items():
+        if m not in R.CALCULATORS or m not in (case.selection or {}):
+            continue
+        mode = entry.get("mode") or R.default_mode(m)
+        params = (entry.get("params") or {}).get(mode) or {}
+        for s in R.CALCULATORS[m].specs(mode):
+            p = params.get(s.key) or {}
+            illus = p.get("provenance") == "Illustrative assumption"
+            if not (s.key in JUDGEMENT_KEYS or illus) or (p.get("value") is None and not illus):
+                continue
+            area = "Module 7 assumption" if illus else "Module 7 judgement"
+            out.append(Entry(area, f"{R.CALCULATORS[m].title}: {s.label}",
+                             _num(p.get("value"), s.unit) + f" ({p.get('provenance') or 'User-provided'})",
+                             p.get("note") or "no note: add one in Module 7's Note / source column", p.get("at", "")))
+
+    ld = case.live_data or {}
+    if ld.get("snapshot"):
+        from evf.data import importer as I
+        from evf.data import official as O
+        d = I.case_draft(case)
+        titles = {k.id: k.title for k in d.checks}
+        for cid, dec in (ld.get("decisions") or {}).items():
+            out.append(Entry(f"Company data check {cid}", titles.get(cid, cid), I.choice_label(cid, dec["choice"]),
+                             dec.get("reason", ""), dec.get("at", "")))
+        for k in I.open_flags(case, d):
+            out.append(Entry(f"Company data check {k.id}", k.title, "OPEN: flagged, no decision yet", "", ""))
+        names = {"beta": "Beta", "d0": "Current dividend D0", "wacc": "WACC"}
+        for pid, dec in (ld.get("proposals") or {}).items():
+            out.append(Entry("Company data proposal", names.get(pid, pid), I.choice_label(pid, dec["choice"]),
+                             dec.get("reason", ""), dec.get("at", "")))
+        for key, ch in (O.official(case).get("choices") or {}).items():
+            line, year = key.split("|")
+            out.append(Entry("Official check", f"{line}, year to {year}",
+                             "official figure" if ch["choice"] == O.OFFICIAL else "kept Yahoo's figure",
+                             ch.get("reason", ""), ch.get("at", "")))
+        for g, v in (ld.get("imported") or {}).items():
+            out.append(Entry("Company data import", {"facts": "Module 1 facts", "history": "page 11 history",
+                                                     "inputs": "Module 7 starting values"}.get(g, g),
+                             "brought into the case", "", v.get("at", "")))
+
+    for key, label in ADJ_LABELS.items():
+        a = (case.adjustments or {}).get(key)
+        if a and a.get("pct"):
+            out.append(Entry("Module 7 adjustment", label, f"{a['pct']:g}%",
+                             a.get("rationale") or "OPEN: no rationale written", a.get("at", "")))
+
+    it = case.interpretation or {}
+    if it.get("approach"):
+        pt = it.get("point_estimate")
+        out.append(Entry("Module 8 conclusion", it.get("approach_label") or it["approach"],
+                         "point estimate " + ("-" if pt is None else f"{pt:,.2f}"),
+                         it.get("approach_rationale") or "OPEN: no rationale written", it.get("approach_at", "")))
+    if it.get("conglomerate_reason"):
+        out.append(Entry("Module 8 interpretation", "Conglomerate discount explanation", it["conglomerate_reason"],
+                         it.get("conglomerate_evidence", ""), ""))
+    return out
+
+
+def open_count(entries: list[Entry]) -> int:
+    return sum(1 for e in entries if e.decision.startswith("OPEN") or e.reason.startswith("OPEN"))
+
+
+def undated_count(entries: list[Entry]) -> int:
+    return sum(1 for e in entries if not e.at and not e.decision.startswith("OPEN"))
