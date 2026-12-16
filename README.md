@@ -43,6 +43,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 12. Combined view | Supplementary | Your valuation, the company's figures (page 11) and management's language (Module 10: confidence and tone) lined up topic by topic, with pointers that name their evidence and ask you a question, and room for your own reading. No combined score; never changes a value. |
 | Company data (live) | Supplementary (stages A2a-A2c, A7a) | Type a real ticker (ITC.NS, MSFT): price, shares, statements and dividends from Yahoo (unofficial), bond yields from FRED, ten checks built from the real-data audit, and proposals (beta, required return, D0, WACC) with their evidence. Then: *Freeze* the data into your case, compare it with the official figures you type from the annual report (ten lines, in crore or other units; differences above 1% side by side, you choose), decide on each flag with a reason, choose beta, D0 and the WACC, and bring figures in with one button per group (Module 1 facts, the page 11 history table, Module 7 starting values for the selected methods). Growth rates and expected ROE are never filled in; the WACC only if you chose the proposal. Years you mark one-off (C5) or before a break (C6) are left out of page 11's ratios and trends. The report gets an appendix with the data stamp, every check and your decisions. Fetching works on your computer (Yahoo refuses the website's shared server); a saved case carries its frozen data, so it opens on the website too. Opened from the sidebar panel *Real company (live data)*. |
 | Decision log | Supplementary (stage A7a) | Every judgement, override, assumption and choice in the case in one table, with its reason and when it was made: unresolved assumptions, Module 6 overrides, growth, required-return and WACC inputs, illustrative assumptions, Company data decisions and proposals, official-figure choices, adjustments and the conclusion. Open entries (no answer or no reason) are counted; entries made before dates were kept say "date not recorded", never an invented date. Also the report's last appendix. Opened from the sidebar button *Decision log*. |
+| Track record | Supplementary (stage A7b) | At the end of Module 8, *Record this call* freezes the conclusion: the price, every method's value, your concluded value, every input with its source, the decision log, and up to three claims and three triggers in your words, with a SHA-256 fingerprint that shows any later edit. Calls are added, never replaced, and kept only in the case (*Save case* writes them to your file). The *Track record* page lists each call, checks its fingerprint, shows the 3, 6 and 12-month review dates, and adds reviews: today's price (fetched on your computer or typed with its source), dividends, price and total return, value against price then and now, each claim held, failed or too early with evidence, each trigger hit or not. Reviews are never edited. A summary across calls (other saved case files can be added, read only) appears from five reviewed real calls. Practice-case calls are marked and never counted. The report gets an appendix with every call and review. Value against price only: no buy or sell wording. |
 
 **Tips**
 - **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
@@ -64,7 +65,7 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **302 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **323 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
    reset, save/load, report appendix), fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11), and the tone model and combined
@@ -126,7 +127,7 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/17_execution_protocols.md` | Execution protocols P1-P8: reviewed and decided |
 | `docs/18_a2_live_data_design.md` | Live company data (A2): design, decisions, and what A2a found when built |
 | `docs/19_a2c_official_check_design.md` | The official check (A2c): compare Yahoo's draft with the annual report (India, A2c-1) and SEC EDGAR (US, A2c-2) |
-| `docs/20_a7_real_companies_design.md` | Real companies (A7): WACC proposal and decision log (A7a), recorded calls and reviews (A7b), worked cases (A7c) |
+| `docs/20_a7_real_companies_design.md` | Real companies (A7): WACC proposal and decision log (A7a), recorded calls and reviews (A7b), worked cases (A7c); with an as-built section for each |
 
 ## 8. Troubleshooting
 

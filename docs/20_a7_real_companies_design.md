@@ -213,3 +213,52 @@ items. Practice case 1 showed 21 illustrative assumptions, all "date not recorde
 undecided Company data flags now appear as open entries, and the column widths keep the date visible.
 
 **Next: A7b**, the recorded call and the review screen.
+
+## 13. A7b as built (16 December 2026)
+
+**Recording** (end of Module 8, *Record this call*):
+- Possible once the case has a company name, a market price, a calculated value, a concluded value and its rationale;
+  the panel says what is missing.
+- Shows what will be recorded (value against price), takes up to three claims and three triggers, and asks you to
+  confirm that a call is never changed. A refusal keeps what you typed.
+- Frozen in `case.calls`: time, app version, practice flag, company, ticker, currency, price with date and source, the
+  frozen-data stamp (when there is one), every method's value and role, the conclusion with its rationale, the
+  report's draft reasons at that moment, every input of the selected methods with its source tag and note, the
+  decision log, claims and triggers.
+- Fingerprint: SHA-256 of all of that (sorted JSON). Empty cells are stored as empty, so a saved and reloaded case
+  gives the same fingerprint. Recording again adds call 2; nothing is replaced.
+
+**Track record** (sidebar button *Track record (n)*):
+- Each call shows "unchanged since recording" or "edited after recording", the methods, claims, triggers, the full
+  fingerprint (to publish, F7), and its review dates (3, 6, 12 months; a month-end call falls back to the last day of
+  the month).
+- *Add a review*: price (fetched with one button on your computer: the latest daily close and dividends with an
+  ex-date after the call, Yahoo unofficial, refused if the currency differs; or typed with its date and source),
+  dividends, each claim held, failed or too early (evidence needed unless too early), each trigger hit or not (if hit:
+  evidence and whether your view changed), and a note. Each review has its own fingerprint, tied to the call's.
+- A review point (3, 6, 12 months) can be recorded once; a review before its due date is marked *early*; interim
+  reviews can be added at any time. Reviews are never edited.
+- Shown per review: price return, total return with dividends, value against price at the call and now, and whether
+  the price moved towards or away from your value.
+- *Across calls*: counts from the latest review of each real, reviewed, unchanged call, shown only from five. Other
+  saved case files can be added to the count; they are only read.
+
+**Report**: an appendix lists each call (value, price, gap, fingerprint and whether it is unchanged), its claims and
+triggers, and a table of reviews, or the due dates when there is none. It comes before the decision log, which now
+also lists recorded calls and reviews.
+
+**Tests.** 21 new (323 in all): what a call needs, the fingerprint across save and load, edits detected (value,
+price, claim text, a review), later case changes not touching a call, adding never replacing, due dates, returns and
+gaps, the review rules, early and interim reviews, the five-call summary without practice calls, reading other case
+files, the report appendix and decision log, and the Module 8 and Track record pages (including a refused recording
+keeping its text). The four check scripts are unchanged.
+
+**Browser test (on the computer).** Practice case 1: wrote a conclusion rationale; recording without the confirmation
+box was refused; the first attempt also wiped the typed claim and trigger, which was fixed and retested. Recorded
+call 1 (value USD 46.22 against price USD 52.00, -11.1%); the Track record page showed it unchanged with its
+fingerprint and the dates 2027-03-16, 06-16 and 12-16. A 3-month review with a claim marked held and no evidence was
+refused; with evidence it was added, marked early, with price USD 48.00: price return -7.7%, value against price
+-3.7% now, moved towards the value. The report's appendix showed the call and review. The price fetch was tried
+separately for ITC (latest close INR 298.70).
+
+**Next: A7c**, the worked cases (ITC and Microsoft), valued by you with a guide per company.

@@ -200,6 +200,7 @@ def render_interpretation(p: ReadingPack, c: CaseState, an: CaseAnalysis):
         st.markdown("\n".join(f"- {a}" for a in auto))
     interp["uncertainty"] = st.text_area("Your notes on uncertainty", value=interp.get("uncertainty", ""),
                                          key=wkey(c, "uncert"), height=70)
+    record_call_panel(p, c, an)
     if st.button("Continue to the report", type="primary", icon=":material/arrow_forward:", key=wkey(c, "to_m9")):
         go("m9")
         st.rerun()
@@ -207,6 +208,57 @@ def render_interpretation(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                  key=wkey(c, "to_m12"), icon=":material/compare_arrows:"):
         go("m12")
         st.rerun()
+
+
+def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
+    """Record this call (A7b, docs/20 F4): freeze value, price, inputs, decisions, claims and triggers."""
+    from evf.track import call as K
+    st.subheader("Record this call (optional)")
+    st.caption("Freezes today's conclusion so it can be checked later: the price, every method's value, your concluded "
+               "value, every input with its source, the decision log, and up to three claims and three triggers in your "
+               "words. A fingerprint (SHA-256) shows any later edit. A call is kept in the case only (*Save case* "
+               "writes it to your file); it is never changed or removed, and recording again adds a new call. It "
+               "records value against price: no buy or sell wording.")
+    if K.is_practice(c):
+        st.info("Practice case: you can record a call to try the track record. It is marked *practice* and never "
+                "counted in a summary.", icon=":material/school:")
+    missing = K.blockers(c, an)
+    if missing:
+        st.caption("To record a call, first complete: " + "; ".join(missing) + ".")
+    else:
+        it, cur = c.interpretation, c.facts.get("currency") or ""
+        v, px = it["point_estimate"], c.facts["market_price"]
+        st.markdown(f"Will be recorded: concluded value **{money(v, cur)}** against price **{money(px, cur)}** "
+                    f"({c.facts.get('market_price_date') or 'date not stated'}): value {v / px - 1:+.1%} against "
+                    "price.")
+        with st.form(wkey(c, "call_form")):           # not cleared on submit: a refusal keeps what was typed
+            st.markdown("**Claims**: what must be true for your value to hold, checkable later, with a number and a "
+                        "date (for example *operating margin stays above 35% in FY2027*).")
+            claims = [st.text_input(f"Claim {i + 1}", key=wkey(c, "call_claim", i)) for i in range(K.MAX_ITEMS)]
+            st.markdown("**Triggers**: what would change your view (for example *two quarters of volume decline*).")
+            trig = [st.text_input(f"Trigger {i + 1}", key=wkey(c, "call_trig", i)) for i in range(K.MAX_ITEMS)]
+            sure = st.checkbox("I understand a recorded call is never changed or removed.", key=wkey(c, "call_ok"))
+            if st.form_submit_button("Record this call", type="primary", icon=":material/lock:"):
+                if not sure:
+                    st.error("Tick the box first: a recorded call cannot be changed.")
+                else:
+                    try:
+                        K.record_call(p, c, an, claims, trig)
+                        for i in range(K.MAX_ITEMS):
+                            for name in ("call_claim", "call_trig"):
+                                st.session_state.pop(wkey(c, name, i), None)
+                        st.session_state.pop(wkey(c, "call_ok"), None)
+                        st.rerun()
+                    except ValueError as err:
+                        st.error(str(err))
+    if c.calls:
+        last = c.calls[-1]
+        st.success(f"{len(c.calls)} call{'s' if len(c.calls) > 1 else ''} recorded in this case. Latest: call "
+                   f"{last['number']}, {last['recorded_at'][:16].replace('T', ' ')} UTC, fingerprint "
+                   f"`{last['fingerprint'][:16]}...`", icon=":material/lock:")
+        if st.button("Open the track record", key=wkey(c, "to_calls"), icon=":material/timeline:"):
+            go("calls")
+            st.rerun()
 
 
 def reading_the_market(p: ReadingPack, c: CaseState, an: CaseAnalysis, price):

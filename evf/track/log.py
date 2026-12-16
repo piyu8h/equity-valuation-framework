@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from evf.calcs import registry as R
+from evf.track.call import MILESTONES
 
 NO_DATE = "date not recorded"
 JUDGEMENT_KEYS = ("g", "g1", "g2", "n", "roe", "wacc", "r")
@@ -110,6 +111,14 @@ def decision_log(pack, case) -> list[Entry]:
         if a and a.get("pct"):
             out.append(Entry("Module 7 adjustment", label, f"{a['pct']:g}%",
                              a.get("rationale") or "OPEN: no rationale written", a.get("at", "")))
+
+    for k in getattr(case, "calls", None) or []:
+        out.append(Entry("Recorded call", f"Call {k['number']}: value {k['conclusion']['value']:,.2f} against price "
+                         f"{k['price']['value']:,.2f}", f"recorded, fingerprint {k['fingerprint'][:12]}",
+                         "; ".join(k.get("claims") or []) or "no claims written", k["recorded_at"]))
+        for r in k.get("reviews") or []:
+            out.append(Entry("Call review", f"Call {k['number']}, {MILESTONES[r['milestone']][0].lower()} review",
+                             f"price {r['price']:,.2f} on {r['price_date']}", r.get("note", ""), r["at"]))
 
     it = case.interpretation or {}
     if it.get("approach"):

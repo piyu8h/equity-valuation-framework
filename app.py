@@ -15,6 +15,7 @@ from evf.ui.page_combined import render_combined
 from evf.ui.page_company_data import render_company_data
 from evf.ui.page_interpret import render_interpretation
 from evf.ui.page_log import render_decision_log
+from evf.ui.page_track import render_track_record
 from evf.ui.page_methods import render_methods
 from evf.ui.page_report import render_report
 from evf.ui.page_valuation import render_valuation
@@ -51,6 +52,8 @@ def main():
             render_company_data(p, c)        # live company data (A2a): read-only, never changes the case
         elif module == "log":
             render_decision_log(p, c)        # decision log (A7a): reads the case, never changes a value
+        elif module == "calls":
+            render_track_record(p, c)        # recorded calls and reviews (A7b): never changes a value
     flow.prune_hidden(p, c.facts)
     render_sidebar(p, c, analyse(p, c, with_sensitivity=False))
 

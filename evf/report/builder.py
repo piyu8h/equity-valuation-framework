@@ -266,7 +266,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     sections.append(s)
 
     for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
-              live_data_section(case), decision_log_section(pack, case)):
+              live_data_section(case), calls_section(case), decision_log_section(pack, case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -422,6 +422,42 @@ def live_data_section(case: CaseState) -> Section | None:
     names = {"facts": "Module 1 facts", "history": "page 11 history table", "inputs": "Module 7 starting values"}
     s.bullets([f"Brought into the case: {names[g]} ({v['at'][:16].replace('T', ' ')} UTC)" for g, v in imp.items()
                if g in names] or ["Nothing has been brought into the case from this data yet."], FACT)
+    return s
+
+
+def calls_section(case: CaseState) -> Section | None:
+    """Appendix: recorded calls and their reviews (A7b). Value against price only: no recommendation wording."""
+    from evf.track import call as K
+    if not case.calls:
+        return None
+    s = Section(20, "Appendix: recorded calls and reviews")
+    s.para("Each call was frozen when recorded, with a SHA-256 fingerprint of its content; reviews are added, never "
+           "edited. A call records value against price; it is not a recommendation.", NOTE)
+    for k in case.calls:
+        cur = k.get("currency") or ""
+        v, px = k["conclusion"]["value"], k["price"]["value"]
+        s.para(f"Call {k['number']}{' (practice case)' if k.get('practice') else ''}, recorded "
+               f"{k['recorded_at'][:16].replace('T', ' ')} UTC: concluded value {fmt(v, currency=cur)} "
+               f"({k['conclusion']['approach']}) against price {fmt(px, currency=cur)} on "
+               f"{k['price']['date'] or 'date not stated'} ({v / px - 1:+.1%}). Fingerprint {k['fingerprint']}: "
+               + ("unchanged since recording." if K.intact(k) else "EDITED AFTER RECORDING (fingerprint does not match)."),
+               FACT)
+        s.bullets([f"Claim {i + 1}: {x}" for i, x in enumerate(k["claims"])]
+                  + [f"Trigger {i + 1}: {x}" for i, x in enumerate(k["triggers"])], JUDGEMENT)
+        rows = []
+        for r in k.get("reviews") or []:
+            g, ret = K.gaps(k, r["price"]), K.returns(k, r)
+            rows.append([K.MILESTONES[r["milestone"]][0] + (" (early)" if r.get("early") else ""), r["at"][:10],
+                         f"{fmt(r['price'], currency=cur)} ({r['price_date']})", f"{ret['price']:+.1%}",
+                         f"{ret['total']:+.1%}", f"{g['now']:+.1%} ({g['moved']})",
+                         "; ".join(f"{i + 1} {K.CLAIM_STATUS[x['status']]}" for i, x in enumerate(r["claims"])) or "-",
+                         "; ".join(f"{i + 1} {K.TRIGGER_STATUS[x['status']]}" for i, x in enumerate(r["triggers"]))
+                         or "-"])
+        s.table(["Review", "Added", "Price", "Price return", "Total return", "Value vs price now", "Claims",
+                 "Triggers"], rows, FACT)
+        if not rows:
+            due = ", ".join(f"{K.MILESTONES[m][0]} {d.isoformat()}" for m, d in K.due_dates(k).items())
+            s.para(f"No review yet. Due: {due}.", NOTE)
     return s
 
 

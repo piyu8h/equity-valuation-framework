@@ -46,12 +46,15 @@ class CaseState:
     # {"symbol", "frozen_at", "snapshot": {...}, "decisions": {"C5": {...}}, "proposals": {...}, "imported": {...}}.
     # Written only when the user clicks "Freeze"; included in a saved case file so the valuation reproduces.
     live_data: dict = field(default_factory=dict)
+    # Recorded calls (stage A7b): each a frozen, fingerprinted record of the conclusion with its reviews appended.
+    # Added, never replaced (docs/20 F4-F5); stored only in the case, so Save case writes them to the user's file.
+    calls: list = field(default_factory=list)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
                     or self.adjustments or self.interpretation or self.report or self.transcript or self.fundamentals
-                    or self.combined or self.live_data)
+                    or self.combined or self.live_data or self.calls)
 
     @property
     def company_name(self) -> str:

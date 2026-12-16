@@ -117,6 +117,11 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                  help="Every judgement, override and choice, with its reason and date"):
         go("log")
         st.rerun()
+    if sb.button(f"Track record ({len(c.calls)})", key=wkey(c, "nav", "calls"), width="stretch",
+                 icon=":material/timeline:", type="primary" if c.nav.get("module") == "calls" else "secondary",
+                 help="Recorded calls and their reviews at 3, 6 and 12 months"):
+        go("calls")
+        st.rerun()
     if an.alerts:
         with sb.expander(f"Consistency checks ({len(an.alerts)})", icon=":material/rule:"):
             for a in an.alerts:
