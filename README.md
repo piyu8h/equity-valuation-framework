@@ -41,7 +41,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 10. Management confidence | Supplementary (not Reading 17) | Paste or upload (.txt/.pdf) an earnings-call transcript. Scores how confident management's **language** is in the prepared remarks and in each Q&A answer, with every scoring word highlighted. Never changes the valuation; adds an appendix to the report when used. A fictional practice transcript is included. |
 | 11. Fundamental analysis | Supplementary (wider CFA) | 32 ratios in eight families from the company's own figures (shared with Module 7's history table), with trends, a DuPont breakdown, a check of your Module 7 growth and ROE assumptions against the history, and links to the Module 5 checklist. Never changes the valuation. Fictional practice figures included. |
 | 12. Combined view | Supplementary | Your valuation, the company's figures (page 11) and management's language (Module 10: confidence and tone) lined up topic by topic, with pointers that name their evidence and ask you a question, and room for your own reading. No combined score; never changes a value. |
-| Company data (live) | Supplementary (stages A2a-A2b) | Type a real ticker (ITC.NS, MSFT): price, shares, statements and dividends from Yahoo (unofficial), bond yields from FRED, ten checks built from the real-data audit, and proposals (beta, required return, D0) with their evidence. Then: *Freeze* the data into your case, decide on each flag with a reason, choose beta and D0, and bring figures in with one button per group (Module 1 facts, the page 11 history table, Module 7 starting values for the selected methods). Growth rates, expected ROE and WACC are never filled in. Years you mark one-off (C5) or before a break (C6) are left out of page 11's ratios and trends. The report gets an appendix with the data stamp, every check and your decisions. Fetching works on your computer (Yahoo refuses the website's shared server); a saved case carries its frozen data, so it opens on the website too. Opened from the sidebar panel *Real company (live data)*. |
+| Company data (live) | Supplementary (stages A2a-A2b) | Type a real ticker (ITC.NS, MSFT): price, shares, statements and dividends from Yahoo (unofficial), bond yields from FRED, ten checks built from the real-data audit, and proposals (beta, required return, D0) with their evidence. Then: *Freeze* the data into your case, compare it with the official figures you type from the annual report (ten lines, in crore or other units; differences above 1% side by side, you choose), decide on each flag with a reason, choose beta and D0, and bring figures in with one button per group (Module 1 facts, the page 11 history table, Module 7 starting values for the selected methods). Growth rates, expected ROE and WACC are never filled in. Years you mark one-off (C5) or before a break (C6) are left out of page 11's ratios and trends. The report gets an appendix with the data stamp, every check and your decisions. Fetching works on your computer (Yahoo refuses the website's shared server); a saved case carries its frozen data, so it opens on the website too. Opened from the sidebar panel *Real company (live data)*. |
 
 **Tips**
 - **"I don't know"** is always allowed. The app explains the concept and lists the item under *Unresolved assumptions* in the sidebar.
@@ -63,7 +63,7 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **273 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **289 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
    reset, save/load, report appendix), fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11), and the tone model and combined
@@ -86,6 +86,7 @@ All wording, questions and rules live in plain-text YAML files in `config/readin
 | `content.yaml` | Concept explanations, checklist items, method descriptions, the welcome panel |
 | `examples.yaml` | The six practice cases |
 | `../fundamentals/ratios.yaml` | Fundamental ratios: the history table's lines, ratio labels, formulas and meanings, trend limits, and the ratios shown as n/m for banks and insurers |
+| `../data/official.yaml` | The official check: the ten lines typed from an annual report and where to find them, report units (crore, lakh...), the 1% threshold, lines whose definition differs by source |
 | `../data/live_data.yaml` | Live company data: how the app names itself to sources, market index for beta, bond-yield series per currency, risk premiums (dated), Yahoo rows per history line, and the limits of checks C1-C10 |
 | `../calcs/growth_limits.yaml` | Long-run growth limit per currency (the 10-year government bond yield, dated, from FRED) used by the Module 7 warning |
 | `../nlp/confidence.yaml` | Management-confidence model: hedge, booster and non-answer word lists, weights, bands, transcript hints |
@@ -123,6 +124,7 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/16_real_data_audit.md` | Real-data audit: ITC, Infosys, HDFC Bank and Microsoft through the framework, and what broke |
 | `docs/17_execution_protocols.md` | Execution protocols P1-P8: reviewed and decided |
 | `docs/18_a2_live_data_design.md` | Live company data (A2): design, decisions, and what A2a found when built |
+| `docs/19_a2c_official_check_design.md` | The official check (A2c): compare Yahoo's draft with the annual report (India, A2c-1) and SEC EDGAR (US, A2c-2) |
 
 ## 8. Troubleshooting
 

@@ -63,7 +63,9 @@ def frozen(case) -> bool:
 
 
 def case_draft(case, st: DataSettings | None = None) -> Draft | None:
-    return build_draft(case.live_data["snapshot"], st) if frozen(case) else None
+    """The draft from the frozen data, with the official figures the analyst chose in place of Yahoo's (A2c)."""
+    from evf.data.official import effective_raw
+    return build_draft(effective_raw(case), st) if frozen(case) else None
 
 
 def decide(case, check_id: str, choice: str, reason: str) -> None:
@@ -194,12 +196,18 @@ def history_values(case, d: Draft) -> tuple[list, str]:
     note = (f"millions of {cur or 'the statement currency'}; Yahoo (unofficial), fetched {raw['fetched_at'][:16]} UTC, "
             "frozen in this case"
             + (f"; converted {raw['fx']['pair']} at {raw['fx']['rate']:,.4f} ({raw['fx']['date']})" if conv else ""))
+    from evf.data.official import applied, source_text
+    used, src = applied(case), source_text(case)
     rows = []
     for r in d.history_rows:
         cells = {k: (None if v is None else (v * f if conv and r["Line item"] != "Shares outstanding" else v))
                  for k, v in r.items() if k not in ("Line item", "Provenance", "Note")}
-        rows.append({"Line item": r["Line item"], **cells, "Provenance": LIVE,
-                     "Note": note + "; " + r["Note"].split(";")[0].replace("Yahoo (unofficial): ", "Yahoo row: ")})
+        ln, yahoo_row = r["Line item"], r["Note"].split(";")[0].replace("Yahoo (unofficial): ", "Yahoo row: ")
+        off_years = used.get(ln) or []
+        valued = [k for k in d.years if _fy_amounts(d, ln).get(k) is not None]
+        prov = "External source" if off_years and set(valued) <= set(off_years) else LIVE
+        extra = (f"; official figures for the years to {', '.join(off_years)}: {src}" if off_years else "")
+        rows.append({"Line item": ln, **cells, "Provenance": prov, "Note": note + "; " + yahoo_row + extra})
     return rows, f"millions of {cur or 'the statement currency'}"
 
 
@@ -339,7 +347,7 @@ def history_exclusions(case) -> dict:
     dec = ld.get("decisions") or {}
     if not any((dec.get(k) or {}).get("choice") == "mark" for k in ("C5", "C6")):
         return {}
-    d = build_draft(ld["snapshot"])
+    d = case_draft(case)
     cols = list(load_fa_settings().years)
     use = ([None] * (len(cols) - len(d.years)) + d.years)[-len(cols):]
     out = {}
@@ -362,6 +370,7 @@ def stamp(case) -> dict | None:
     if not ld.get("snapshot"):
         return None
     raw = ld["snapshot"]
+    from evf.data.official import source_text
     return {"app_version": ld.get("app_version"), "app_version_now": __version__, "symbol": ld["symbol"],
-            "fetched_at": ld["fetched_at"], "frozen_at": ld["frozen_at"],
+            "fetched_at": ld["fetched_at"], "frozen_at": ld["frozen_at"], "official": source_text(case),
             "sources": [(k, v["status"], v.get("detail", "")) for k, v in raw["sources"].items()]}

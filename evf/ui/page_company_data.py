@@ -15,6 +15,7 @@ from evf.analysis import selected_methods
 from evf.calcs import registry as R
 from evf.config_loader import ReadingPack
 from evf.data import importer as I
+from evf.data import official as O
 from evf.data import sources as S
 from evf.data.draft import FLAG, PASS, Draft, build_draft
 from evf.data.fetch import clean_ticker, fetch_company
@@ -28,8 +29,9 @@ MEMORY_KEY = "live_data"          # {symbol: {"at": epoch seconds, "raw": dict}}
 CURRENT_KEY = "live_data_current"
 LIVE_MODE_KEY = "live_data_fetch_mode"   # True: show the fetch form although the case has frozen data
 HOW = [
-    "**Three steps.** Fetch a ticker and look at the draft. Freeze it into your case. Then decide on each flag and "
-    "bring figures in, one group at a time: Module 1 facts, the page 11 history table, Module 7 starting values.",
+    "**The steps.** Fetch a ticker and look at the draft. Freeze it into your case. Check it against the official "
+    "figures from the annual report. Decide on each flag. Then bring figures in, one group at a time: Module 1 facts, "
+    "the page 11 history table, Module 7 starting values.",
     "**Sources.** Prices, statements and dividends from Yahoo Finance through the yfinance library: *unofficial*, "
     "free, and sometimes wrong, which is why the checks exist. 10-year government bond yields from FRED (US Federal "
     "Reserve data). Equity risk premiums from Damodaran's annual table, stored with its date.",
@@ -251,34 +253,37 @@ def _live(c: CaseState):
 
 
 # ---------------- frozen: decisions and bringing figures in ----------------
-def _decision_form(c: CaseState, cid: str, label: str, options: list, current: dict | None, store):
+def _decision_form(c: CaseState, cid: str, label: str, options: list, current: dict | None, store,
+                   reason_label: str = "Your reason (required)"):
     keys = [o for o, _ in options]
     with st.form(wkey(c, "dec", cid)):
         pick = st.radio(label, keys, index=keys.index(current["choice"]) if current and current["choice"] in keys else 0,
                         format_func=lambda x: dict(options)[x], key=wkey(c, "dec_pick", cid))
-        why = st.text_input("Your reason (required)", value=(current or {}).get("reason", ""),
-                            key=wkey(c, "dec_why", cid))
+        why = st.text_input(reason_label, value=(current or {}).get("reason", ""), key=wkey(c, "dec_why", cid))
         if st.form_submit_button("Save decision" if not current else "Change decision"):
-            if not why.strip():
-                st.error("Please give a reason: it goes into the report.")
-            else:
+            try:
+                if reason_label.endswith("(required)") and not why.strip():
+                    raise ValueError("Please give a reason: it goes into the report.")
                 store(pick, why)
                 st.rerun()
+            except ValueError as err:
+                st.error(str(err))
     if current:
-        st.success(f"Decided: {dict(options).get(current['choice'], current['choice'])}. Reason: {current['reason']}",
+        st.success(f"Decided: {dict(options).get(current['choice'], current['choice'])}."
+                   + (f" Reason: {current['reason']}" if current.get("reason") else ""),
                    icon=":material/check_circle:")
 
 
 def _checks_frozen(c: CaseState, d: Draft):
     flags = d.flags
     open_ = I.open_flags(c, d)
-    st.subheader(f"Step 2. Your decisions: {len(flags) - len(open_)} of {len(flags)} flags decided")
+    st.subheader(f"Step 3. Your decisions: {len(flags) - len(open_)} of {len(flags)} flags decided")
     st.caption("Each decision needs a reason and goes into the report. An open flag stays visible there.")
     for k in flags:
         def body(k=k):
             if k.id in I.DECIDED_BY_PROPOSAL:
                 dec = I.decision(c, k.id)
-                st.caption("Decided with the " + ("beta" if k.id == "C2" else "D0") + " proposal in step 3.")
+                st.caption("Decided with the " + ("beta" if k.id == "C2" else "D0") + " proposal in step 4.")
                 if dec:
                     st.success(f"Decided: {I.choice_label(I.DECIDED_BY_PROPOSAL[k.id], dec['choice'])}. "
                                f"Reason: {dec['reason']}", icon=":material/check_circle:")
@@ -290,7 +295,7 @@ def _checks_frozen(c: CaseState, d: Draft):
 
 
 def _proposals_frozen(c: CaseState, d: Draft):
-    st.subheader("Step 3. Proposals: choose, with a reason")
+    st.subheader("Step 4. Proposals: choose, with a reason")
     props = c.live_data.get("proposals") or {}
     with st.container(border=True):
         st.markdown("**Beta** (calculated by the app from weekly prices)")
@@ -307,7 +312,7 @@ def _proposals_frozen(c: CaseState, d: Draft):
             r = I.chosen_r(c, d)
             if r:
                 st.markdown(f"With your beta choice: **r = {r[0]:.2f}%**. It is brought into Module 7 with the "
-                            "starting values (step 4), tagged *Calculated*.")
+                            "starting values (step 5), tagged *Calculated*.")
             else:
                 st.caption("Choose a beta above to get the required return.")
         else:
@@ -328,7 +333,7 @@ def _proposals_frozen(c: CaseState, d: Draft):
 
 
 def _bring_in(p: ReadingPack, c: CaseState, d: Draft):
-    st.subheader("Step 4. Bring figures into your case")
+    st.subheader("Step 5. Bring figures into your case")
     st.caption("One button per group. Each tags what it brings: *External source (live)* for fetched figures, "
                "*Calculated* for figures derived from them. You can change anything afterwards in the module.")
     imp = c.live_data.get("imported") or {}
@@ -409,6 +414,124 @@ def _bring_in(p: ReadingPack, c: CaseState, d: Draft):
             st.rerun()
 
 
+def _m(v, d=0):
+    return "" if v is None else f"{v:,.{d}f}"
+
+
+def _official_entry(c: CaseState, d: Draft):
+    sto, off = O.load_settings(), O.official(c)
+    years = d.years
+    a, b = st.columns(2)
+    units = list(sto.units)
+    unit = a.selectbox("Unit used in the report", units, index=units.index(off.get("unit", sto.default_unit)),
+                       key=wkey(c, "off_unit"), help="Indian reports are usually in crore (1 crore = 10 million).")
+    bases = list(sto.bases)
+    basis = b.radio("Basis", bases, index=bases.index(off.get("basis", "consolidated")), horizontal=True,
+                    format_func=lambda x: sto.bases[x], key=wkey(c, "off_basis"))
+    a, b, e = st.columns([2, 1, 2])
+    doc = a.text_input("Document", value=off.get("document", ""), placeholder="e.g. ITC Annual Report 2025-26",
+                       key=wkey(c, "off_doc"))
+    pages = b.text_input("Pages", value=off.get("pages", ""), placeholder="e.g. 212-218", key=wkey(c, "off_pages"))
+    link = e.text_input("Link (optional)", value=off.get("link", ""), key=wkey(c, "off_link"))
+    st.caption("Type each figure as printed, in the unit chosen above. The latest year is required; one annual report "
+               "gives two years. Outflows (capital expenditure, dividends) as positive amounts.")
+    with st.form(wkey(c, "off_form")):
+        df = pd.DataFrame(O.entry_rows(c, years))
+        cfg = {"Line item": st.column_config.TextColumn(disabled=True),
+               "Where to find it": st.column_config.TextColumn(disabled=True)}
+        for y in years:
+            cfg[O.col(y)] = st.column_config.NumberColumn(O.col(y), format="%.2f")
+        edited = st.data_editor(df.astype({O.col(y): "float64" for y in years}), key=wkey(c, "off_tbl"),
+                                hide_index=True, column_config=cfg, width="stretch")
+        if st.form_submit_button("Save official figures", type="primary"):
+            try:
+                n = O.save_figures(c, edited.to_dict("records"), years, unit=unit, basis=basis, document=doc,
+                                   pages=pages, link=link)
+                st.session_state[wkey(c, "off_msg")] = f"{n} official figures saved."
+                st.rerun()
+            except ValueError as err:
+                st.error(str(err))
+    with st.expander("Or use the Excel template", icon=":material/table:"):
+        st.download_button("Download the template", O.template_bytes(years), f"EVF_official_{d.symbol}.xlsx",
+                           key=wkey(c, "off_tpl"))
+        up = st.file_uploader("Upload the completed template (.xlsx)", type=["xlsx"], key=wkey(c, "off_up"))
+        if up is not None and st.button("Use the uploaded figures", key=wkey(c, "off_use")):
+            try:
+                n = O.save_figures(c, O.read_template(up.getvalue(), years), years, unit=unit, basis=basis,
+                                   document=doc, pages=pages, link=link, method="excel")
+                st.session_state.pop(wkey(c, "off_tbl"), None)
+                st.session_state[wkey(c, "off_msg")] = f"{n} official figures read from {up.name}."
+                st.rerun()
+            except ValueError as err:
+                st.error(str(err))
+
+
+def _official(c: CaseState, d: Draft):
+    st.subheader("Step 2. Official check: compare with the annual report")
+    st.caption("Yahoo's figures are a draft. Type the company's official figures from its annual report (for a US "
+               "company, its 10-K; automatic SEC EDGAR figures come in stage A2c-2). Differences above 1% are shown "
+               "side by side and you choose; nothing is applied without your click.")
+    off = O.official(c)
+    msg = st.session_state.pop(wkey(c, "off_msg"), None)
+    if msg:
+        st.success(msg, icon=":material/check_circle:")
+    with st.expander("Enter the official figures" if not off else
+                     f"Official figures: {O.source_text(c)} (saved {_when(off['saved_at'])}): change them",
+                     expanded=not off, icon=":material/edit_note:"):
+        _official_entry(c, d)
+    if not off:
+        st.info("No official check yet: the figures stay Yahoo's unofficial draft, and the report says so.",
+                icon=":material/info:")
+        return
+    rows = O.compare(c)
+    for w in O.warnings(c, rows):
+        st.warning(w, icon=":material/warning:")
+    cnt = {s: sum(r.status == s for r in rows) for s in O.STATUS_TEXT}
+    open_ = O.open_rows(c, rows)
+    cur = (c.live_data["snapshot"].get("statement_currency") or "")
+    st.markdown(f"**{cnt[O.MATCH]}** match, **{cnt[O.DIFFERS]}** differ, **{cnt[O.DEFINITION]}** differ by "
+                f"definition, **{cnt[O.OFFICIAL_ONLY]}** only official, **{cnt[O.NOT_ENTERED]}** not checked. "
+                f"**{len(open_)}** need your choice.")
+    st.dataframe(pd.DataFrame([{
+        "Line": r.line, "Year to": r.year, f"Yahoo (m {cur})": _m(r.yahoo), f"Official (m {cur})": _m(r.official),
+        "Gap": "" if r.gap is None else f"{r.gap:+.1%}", "Result": O.STATUS_TEXT[r.status],
+        "Used": {None: ("-" if r.official is None else "Yahoo (within 1%)" if r.status == O.MATCH else
+                        "Yahoo (not chosen yet)"), O.OFFICIAL: "official",
+                 O.YAHOO: "Yahoo"}[(O.choice(c, r.line, r.year) or {}).get("choice")]} for r in rows]),
+        hide_index=True, width="stretch")
+    a, b = st.columns(2)
+    if a.button("Use all official figures", key=wkey(c, "off_all"), icon=":material/done_all:",
+                help="For every figure not yet decided; recorded for each, with the time. Figures where you kept "
+                     "Yahoo stay as you decided."):
+        O.accept_all(c, rows)
+        st.rerun()
+    if b.button("Remove the official figures", key=wkey(c, "off_clear"), icon=":material/delete:"):
+        O.clear(c)
+        st.session_state.pop(wkey(c, "off_tbl"), None)
+        st.rerun()
+    for r in [r for r in rows if r.status in O.NEEDS_CHOICE]:
+        with st.container(border=True):
+            gap = "" if r.gap is None else f" ({r.gap:+.1%})"
+            st.markdown(f":orange-badge[{O.STATUS_TEXT[r.status]}] **{r.line}, year to {r.year}**: Yahoo "
+                        f"{_m(r.yahoo) or 'none'}, official {_m(r.official)} (millions of {cur}){gap}")
+            if r.note:
+                st.caption(r.note.capitalize() + ".")
+            keep = "Leave it empty, as Yahoo had it" if r.status == O.OFFICIAL_ONLY else f"Keep Yahoo's {_m(r.yahoo)}"
+            _decision_form(c, "off_" + r.key, "Use", [(O.OFFICIAL, f"The official {_m(r.official)}"), (O.YAHOO, keep)],
+                           O.choice(c, r.line, r.year), lambda ch, why, row=r: _choose_figure(c, row, ch, why),
+                           reason_label="Your reason (required to keep Yahoo)")
+    if any(r.status == O.MATCH for r in rows) and not O.applied(c):
+        st.caption("Matching figures are within 1%. Use all official figures to replace Yahoo's with the exact "
+                   "official ones.")
+    if O.applied(c) and (c.live_data.get("imported") or {}):
+        st.info("Official figures now feed the checks below. Press the step 5 buttons again to bring the corrected "
+                "figures into the modules.", icon=":material/sync:")
+
+
+def _choose_figure(c, row, pick, why):
+    O.choose(c, row, pick, why)
+
+
 def _frozen(p: ReadingPack, c: CaseState):
     ld = c.live_data
     d = I.case_draft(c)
@@ -424,6 +547,8 @@ def _frozen(p: ReadingPack, c: CaseState):
     with st.expander("Sources", icon=":material/dataset:"):
         _sources(d)
     st.dataframe(pd.DataFrame(d.company, columns=["Item", "Value", "Source"]), hide_index=True, width="stretch")
+    _official(c, d)
+    d = I.case_draft(c)                      # official figures chosen just now are used from here on
     _checks_frozen(c, d)
     _proposals_frozen(c, d)
     _bring_in(p, c, d)

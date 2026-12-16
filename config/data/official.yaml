@@ -1,0 +1,29 @@
+# Stage A2c: the official check (docs/19). Official figures are compared with the Yahoo draft, line by line and year
+# by year; above the threshold the analyst chooses which to use. Nothing is applied without a click.
+threshold: 0.01                 # P2 (doc 17, section 3a): differences above 1% are shown side by side
+# Lines whose meaning differs by source: a gap is explained, not called an error (decision E4)
+definition_differs:
+  "Total debt": "sources differ on whether lease liabilities and other borrowings are included"
+  "Cash": "sources differ on whether short-term investments are included"
+# Units an annual report may use, in millions (decision E6). 1 crore = 10 million; 1 lakh = 0.1 million.
+units: {crore: 10.0, lakh: 0.1, millions: 1.0, thousands: 0.001}
+default_unit: crore
+unit_trap_tolerance: 0.15       # all compared lines off by about 10x, 100x ... (within 15%): "check the unit"
+bases:
+  consolidated: "Consolidated (the group; what Yahoo uses)"
+  standalone: "Standalone (the parent company only)"
+standalone_note: >-
+  You entered standalone figures. Yahoo uses consolidated figures, so differences are expected wherever subsidiaries
+  matter; they come from the basis, not necessarily from an error.
+# The ten lines typed from an annual report (decision E2), with where to find them in an Indian report
+lines:
+  - {line: "Revenue", where: "Statement of profit and loss: Revenue from operations"}
+  - {line: "Net income", where: "Profit for the year attributable to owners of the company"}
+  - {line: "Pre-tax income", where: "Profit before tax (after exceptional items)"}
+  - {line: "Income tax expense", where: "Total tax expense"}
+  - {line: "Total assets", where: "Balance sheet: Total assets"}
+  - {line: "Book value of equity", where: "Equity attributable to owners (without non-controlling interests)"}
+  - {line: "Total debt", where: "Borrowings, non-current plus current"}
+  - {line: "Operating cash flow", where: "Cash flow statement: Net cash from operating activities"}
+  - {line: "Capital expenditure", where: "Purchase of property, plant and equipment (and intangible assets)"}
+  - {line: "Dividends paid", where: "Dividends paid (financing activities)"}

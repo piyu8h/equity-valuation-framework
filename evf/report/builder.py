@@ -353,6 +353,15 @@ def fundamentals_section(pack: ReadingPack, case: CaseState) -> Section | None:
     return s
 
 
+def _used(case, r, O) -> str:
+    ch = O.choice(case, r.line, r.year)
+    if r.official is None:
+        return "Yahoo (no official figure)"
+    if not ch:
+        return "OPEN: Yahoo used, no choice made" if r.status in O.NEEDS_CHOICE else "Yahoo (within the threshold)"
+    return ("official" if ch["choice"] == O.OFFICIAL else "Yahoo") + (f": {ch['reason']}" if ch.get("reason") else "")
+
+
 def live_data_section(case: CaseState) -> Section | None:
     """Appendix from Company data (live): the reproducibility stamp, the checks and the analyst's decisions."""
     from evf.data import importer as I
@@ -367,6 +376,21 @@ def live_data_section(case: CaseState) -> Section | None:
            + ". The same inputs, the same frozen data and the same app version give the same values. Yahoo figures "
              "are unofficial.", FACT)
     s.table(["Source", "Status", "Detail"], [list(x) for x in stp["sources"]], FACT)
+    from evf.data import official as O
+    orows = O.compare(case)
+    if orows:
+        s.para(f"Official check against {stp['official']}. Differences above "
+               f"{O.load_settings().threshold:.0%} need the analyst's choice; amounts in millions.", FACT)
+        s.table(["Line", "Year to", "Yahoo", "Official", "Gap", "Result", "Used, and why"],
+                [[r.line, r.year, "-" if r.yahoo is None else f"{r.yahoo:,.0f}",
+                  "-" if r.official is None else f"{r.official:,.0f}", "-" if r.gap is None else f"{r.gap:+.1%}",
+                  O.STATUS_TEXT[r.status], _used(case, r, O)] for r in orows], FACT)
+        latest = d.years[-1] if d.years else None
+        if latest and not any(r.year == latest and r.official is not None for r in orows):
+            s.para(f"The latest year ({latest}) has no official figure: its figures are Yahoo's draft.", NOTE)
+    else:
+        s.para("No official check: every figure from this data is Yahoo's unofficial draft, not compared with the "
+               "company's filed figures.", NOTE)
     rows = []
     for k in d.checks:
         dec = I.decision(case, k.id)

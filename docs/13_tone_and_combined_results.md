@@ -1,6 +1,6 @@
 # Tone model and combined view: Stage S5a results
 
-Generated 2026-12-15 23:05 by `tools/run_tone_check.py` (double-click `run_tone_check.bat`). Do not edit by hand. Design: [12_combined_view_design.md](12_combined_view_design.md).
+Generated 2026-12-16 10:34 by `tools/run_tone_check.py` (double-click `run_tone_check.bat`). Do not edit by hand. Design: [12_combined_view_design.md](12_combined_view_design.md).
 
 All text and figures below are **fictional**. Tone describes words (is the news told as good or bad?), never the business or anyone's intent.
 
