@@ -270,7 +270,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     sections.append(s)
 
     for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
-              scenarios_section(case), implied_section(case), audit_section(pack, case, an), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
+              scenarios_section(case), implied_section(case), comparables_section(case), audit_section(pack, case, an), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -527,6 +527,62 @@ def implied_section(case: CaseState) -> Section | None:
               sfmt(r.implied, r.unit) if r.implied is not None else r.note, IM.margin_text(r), r.evidence or "-",
               r.scenario_text or "-"] for r in rows], ESTIMATE)
     s.bullets(IM.conclusion_lines(case, rows) + IM.premium_lines(case, rows), "Challenge")
+    return s
+
+
+def comparables_section(case: CaseState) -> Section | None:
+    """Appendix: comparable companies (A4a, docs/24). Every peer with its reason, source, date, figures and the rule
+    applied; the statistics; the benchmark and premium with their reasons. Old bare-number peers are shown as such."""
+    from evf.comparables import model as CM
+    if not CM.in_use(case):
+        return None
+    mode = CM.mode_of(case)
+    rows = CM.table(case, mode)
+    if not rows:
+        return None
+    st, co = CM.load_settings(), CM.company(case)
+    lim = st.limits
+    ps, legacy = CM.peers(case, mode)
+    by_id = {p.get("id"): p for p in ps}
+    s = Section(23, "Appendix: comparable companies")
+    s.para(f"Multiple: {mode}, basis {co.basis}. Each multiple is computed from its parts (price x shares, plus debt "
+           "less cash for enterprise value, over the earnings, book value, sales or EBITDA), never taken ready-made, "
+           "unless typed with its source and labelled 'basis not checkable'. Rules (config/comparables/comparables.yaml, "
+           f"fingerprint {st.fingerprint[:16]}...): a zero or negative denominator is not meaningful (NM); a peer on "
+           "another basis is not used; enterprise-value multiples are not used for a bank or insurer. Flags: year ends "
+           f"more than {lim['fy_gap_months']:g} months apart, a price older than {lim['price_max_age_days']:g} days, a "
+           f"different accounting standard, an outlier beyond {lim['outlier_factor']:g}x the median either way, a reason "
+           f"under {lim['reason_min_words']:g} words. Flags never remove a peer; only the analyst does, with a reason.",
+           NOTE)
+    if legacy:
+        s.para(f"These {len(rows)} peers were typed before stage A4 as bare multiples, with no reason and no recorded "
+               "source or date. They are used as typed then; the analyst has not yet named and sourced them.",
+               NOTE)
+    s.table(["Peer", "Kind", "Why comparable (analyst)", mode, "Status", "Source", "Price date", "Flags"],
+            [[r.name + (f" ({r.ticker})" if r.ticker else ""), r.kind, r.reason or "-", CM.fmt_multiple(r.multiple),
+              r.status + (f": {r.why}" if r.why else ""), r.source or "-", r.date or "-", "; ".join(r.flags) or "-"]
+             for r in rows], JUDGEMENT)
+    figs = []
+    for r in rows:
+        p = (by_id.get(r.id) or {}).get("parts") or {}
+        if any(p.get(k) is not None for k, _, _ in CM.PARTS):
+            figs.append([r.name] + [fmt(p.get(k)) if kind == "number" and p.get(k) is not None else (p.get(k) or "-")
+                                    for k, _, kind in CM.PARTS])
+    if figs:
+        s.table(["Peer"] + [lbl for _, lbl, _ in CM.PARTS], figs, FACT)
+    stt = CM.stats([r.multiple for r in CM.used_rows(rows)])
+    if stt.n:
+        s.table(["Usable peers", "Median", "Arithmetic mean", "Harmonic mean", "25th percentile", "75th percentile"],
+                [[stt.n] + [CM.fmt_multiple(v) for v in (stt.median, stt.mean, stt.harmonic, stt.q1, stt.q3)]], ESTIMATE)
+    name, bwhy, _ = CM.benchmark(case)
+    pct, pwhy, _ = CM.premium(case)
+    s.bullets([f"Benchmark: {CM.BENCHMARKS[name]}" + (f". Reason: {bwhy}" if bwhy else ""),
+               f"Premium (+) or discount (-) to the benchmark: {pct:+g}%" + (f". Reason: {pwhy}" if pwhy else
+                                                                             (". No reason written" if pct else ""))],
+              JUDGEMENT)
+    probs = CM.problems(case, mode)
+    if probs:
+        s.bullets(probs, "Open")
     return s
 
 

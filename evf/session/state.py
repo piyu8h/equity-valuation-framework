@@ -56,13 +56,16 @@ class CaseState:
     # Thesis audit (stage A9a, docs/23): {"answers": [...]}, each answer added, never edited (J7). The challenges are
     # recomputed from the case, so only the answers are stored. Written only when the user saves an answer.
     audit: dict = field(default_factory=dict)
+    # Comparable companies (stage A4a, docs/24): named peers with reasons, their figures (fetched and frozen, or typed
+    # with a source), exclusions, the basis, the benchmark and the premium. See evf/comparables/model.py for the shape.
+    comparables: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
                     or self.adjustments or self.interpretation or self.report or self.transcript or self.fundamentals
                     or self.combined or self.live_data or self.calls
-                    or self.scenarios or self.audit)
+                    or self.scenarios or self.audit or self.comparables)
 
     @property
     def company_name(self) -> str:

@@ -140,7 +140,6 @@ def consistency(case) -> list[str]:
             if g is not None and r is not None and g >= r:
                 out.append(f"{R.CALCULATORS[m].title}: growth {g:.2f}% is not below the required return {r:.2f}%: a "
                            "constant-growth value is not defined.")
-    if "multiples" in (case.selection or {}):
-        out.append("Multiples are selected: name each peer with its multiple, source and date in the note (decision "
-                   "F8, until stage A4 brings sourced peers).")
+    from evf.comparables import model as CM
+    out += ["Comparable companies (Module 7): " + p + "." for p in CM.problems(case)]
     return out

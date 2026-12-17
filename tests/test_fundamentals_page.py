@@ -180,8 +180,9 @@ def test_report_appendix_numbering_and_valuation_unchanged():
     assert "## 15. Appendix: fundamental analysis (supplementary)" in md          # no transcript: comes 15th
     assert md.split("## 15.")[0].rstrip() == base_md
     assert "## 16. Appendix: what the price implies, and break-even values" in md  # A3b
-    assert "## 17. Appendix: Thesis audit" in md                                  # A9b
-    assert "## 18. Appendix: decision log" in md                                  # A7a: the log comes last
+    assert "## 17. Appendix: comparable companies" in md                          # A4a: s2 uses multiples
+    assert "## 18. Appendix: Thesis audit" in md                                  # A9b
+    assert "## 19. Appendix: decision log" in md                                  # A7a: the log comes last
     assert "| Return on equity (ROE) | Y0 (latest) | 21.3% | rising |" in md
     assert "DuPont (Y0 (latest)): ROE 21.3%" in md
     from evf.nlp.case_link import sample_text

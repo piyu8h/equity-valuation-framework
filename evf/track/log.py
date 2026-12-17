@@ -133,6 +133,8 @@ def decision_log(pack, case, with_audit: bool = True) -> list[Entry]:
         for f in S.checks(case):
             out.append(Entry("Scenario check", S.KIND_LABELS[f.kind], f"{FLAG} {f.text}", "", ""))
 
+    out += comparables_entries(case)
+
     if with_audit:
         out += audit_entries(pack, case)
 
@@ -145,6 +147,44 @@ def decision_log(pack, case, with_audit: bool = True) -> list[Entry]:
     if it.get("conglomerate_reason"):
         out.append(Entry("Module 8 interpretation", "Conglomerate discount explanation", it["conglomerate_reason"],
                          it.get("conglomerate_evidence", ""), ""))
+    return out
+
+
+def comparables_entries(case) -> list[Entry]:
+    """Comparable companies in the log (A4a): each peer with its reason, each exclusion, the basis, the benchmark and
+    the premium, all dated; the peers' flags as flags."""
+    from evf.comparables import model as CM
+    if not CM.in_use(case) or not CM.stored_peers(case):
+        return []
+    mode = CM.mode_of(case)
+    rows = {r.id: r for r in CM.table(case, mode)}
+    out = []
+    for p in CM.stored_peers(case):
+        name = p.get("name") + (f" ({p['ticker']})" if p.get("ticker") else "")
+        r = rows.get(p["id"])
+        out.append(Entry("Comparable companies", f"Peer: {name}",
+                         f"{p.get('kind', 'typed')} peer; {mode} " + (CM.fmt_multiple(r.multiple) if r else "-")
+                         + (f", {r.status}" + (f" ({r.why})" if r.why and r.status != CM.EXCLUDED else "") if r else ""),
+                         (p.get("reason") or "OPEN: no reason written") + f" | source: {p.get('source') or 'none'}",
+                         p.get("at", "")))
+        if p.get("excluded"):
+            out.append(Entry("Comparable companies", f"Exclusion: {name}", "excluded by you",
+                             p["excluded"].get("reason", ""), p["excluded"].get("at", "")))
+        for f in (r.flags if r else []):
+            out.append(Entry("Comparable companies", f"Peer: {name}", f"{FLAG} {f}", "", ""))
+    cp = CM.part(case)
+    for key, label in (("basis", "Basis"), ("standard", "Company's accounting standard")):
+        if cp.get(key):
+            out.append(Entry("Comparable companies", label, str(cp[key].get("value") or "not stated"), "",
+                             cp[key].get("at", "")))
+    name, why, at = CM.benchmark(case)
+    if at:
+        out.append(Entry("Comparable companies", "Benchmark", CM.BENCHMARKS[name],
+                         why or ("" if name == "median" else "OPEN: no reason written"), at))
+    pct, why, at = CM.premium(case)
+    if at:
+        out.append(Entry("Comparable companies", "Premium (+) or discount (-) to the benchmark", f"{pct:+g}%",
+                         why or ("" if not pct else "OPEN: no reason written"), at))
     return out
 
 

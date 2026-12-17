@@ -16,6 +16,7 @@ from evf.fundamentals.ratios import load_settings, module7_summary, with_all_lin
 from evf.ui.pages_interview import module_header
 from evf.track.log import stamped
 from evf.ui.page_scenarios import scenarios_panel
+from evf.ui.page_comparables import comparables_panel
 
 # The shared history table (Module 7 and page 11): lines and years come from config/fundamentals/ratios.yaml.
 HIST_ITEMS = list(load_settings().lines)
@@ -94,7 +95,9 @@ def calculator_panel(p: ReadingPack, c: CaseState, method: str):
         st.caption("Enter percentages as numbers (8 means 8%). Optional inputs can be left blank. Set the provenance of every value.")
         entry["params"][mode] = _param_editor(c, method, mode, specs, raw)
         cols = calc.table_columns(mode)
-        if cols:
+        if method == "multiples":
+            comparables_panel(c, mode)              # stage A4a (docs/24): named, sourced peers
+        elif cols:
             st.markdown("**Table inputs**")
             rows = entry.setdefault("rows", {}).get(mode, [])
             entry["rows"][mode] = table_editor(c, f"{method}:{mode}", cols, rows)
@@ -199,7 +202,8 @@ def _template_bytes() -> bytes:
             "blank if you do not have the figure: it is never estimated.",
             "Enter every amount as a positive number, including capital expenditure, dividends and interest. Only "
             "EBIT, pre-tax income, income tax, net income, operating cash flow and book equity may be negative.",
-            "Optionally list peer multiples in the 'Comparables' sheet (one multiple type at a time).",
+            "Optionally list peer multiples in the 'Comparables' sheet (one multiple type at a time). They become "
+            "typed peers labelled 'basis not checkable': give each a reason and its figures in Module 7.",
             "Upload the file in Module 7. Values are tagged 'External source' - add the source in the Note column after upload.",
             "Nothing is stored on any server; the file is read in memory only."]}).to_excel(xw, sheet_name="Read me", index=False)
     return buf.getvalue()
@@ -223,10 +227,13 @@ def historical_panel(c: CaseState, expanded: bool = False, summary: bool = True)
                 if "Comparables" in xl.sheet_names and "multiples" in selected_methods(c):
                     comps = xl.parse("Comparables").dropna(how="all")
                     mode = (c.inputs.get("multiples") or {}).get("mode") or R.default_mode("multiples")
-                    c.inputs.setdefault("multiples", {"mode": mode, "params": {}, "rows": {}}).setdefault("rows", {})[mode] = [
-                        {"Company": r.get("Company"), "Multiple": r.get("Multiple"), "Provenance": "External source",
-                         "Note": f"uploaded file {up.name}"} for r in comps.to_dict("records")]
-                    replace_table(c, f"multiples:{mode}")
+                    from evf.comparables import model as CM     # stage A4a: typed peers, multiple only (K4)
+                    CM.adopt_legacy(c, mode)
+                    for r in comps.to_dict("records"):
+                        CM.add_typed(c, r.get("Company"), mode, r.get("Multiple"), f"uploaded file {up.name}")
+                    for k in [k for k in st.session_state if isinstance(k, str)
+                              and k.startswith((wkey(c, "comp_ids"), wkey(c, "comp_figs")))]:
+                        st.session_state.pop(k, None)
                 replace_table(c, "historicals")
                 st.session_state[wkey(c, "upload_done")] = up.file_id
                 st.success("File read in memory. Values are tagged 'External source'.")

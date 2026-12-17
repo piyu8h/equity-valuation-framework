@@ -132,7 +132,7 @@ def test_scenario_values_reproduce_the_model_directly():
 
 def test_methods_without_drivers_show_base_only():
     v = {mv.method: mv for mv in S.values(case("s1"))}
-    assert v["multiples"].values["bear"] is None and "A4" in v["multiples"].note
+    assert v["multiples"].values["bear"] is None and "Comparable companies" in v["multiples"].note
     assert v["multiples"].values["base"] is not None
 
 

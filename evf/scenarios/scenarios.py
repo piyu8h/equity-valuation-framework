@@ -345,7 +345,7 @@ def values(case) -> list[MethodValues]:
                 vals[scn], errs[scn] = None, ""
                 continue
             vals[scn], errs[scn] = _value(case, m, *scenario_raw(case, scn, m))
-        note = "" if has else ("no scenario until stage A4 (comparable companies)" if m == "multiples"
+        note = "" if has else ("no scenario drivers: set the premium or discount in Comparable companies" if m == "multiples"
                                else "no scenario drivers in this method: Base only")
         out.append(MethodValues(m, R.CALCULATORS[m].title, case.selection[m].get("role", "supporting"), has, vals,
                                 errs, note))

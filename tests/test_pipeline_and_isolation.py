@@ -51,6 +51,7 @@ def test_practice_case_values_reports_and_exports(sid):
     # price and a growth or rate input gets "what the price implies" (A3b); s4 (asset-based only) has none. Every
     # case gets the Thesis audit (A9b).
     n = 20 if sid == "s6" else (17 if sid == "s4" else 18)
+    n += 1 if sid in ("s1", "s2", "s5") else 0           # A4a: cases using multiples get the comparables appendix
     assert [s.number for s in rep.sections] == list(range(1, n))
     assert rep.sections[-1].title == "Appendix: decision log"            # A7a: always last when there are entries
     md = to_markdown(rep)

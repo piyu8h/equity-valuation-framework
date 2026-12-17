@@ -53,6 +53,12 @@ def method_inputs(case: CaseState, method_id: str) -> tuple[str, dict, list]:
     if method_id == "liquidation":
         # The premise chosen in Module 3 decides which liquidation figure is the headline (audit finding F1).
         raw = dict(raw, _premise={"value": case.facts.get("going_concern")})
+    if method_id == "multiples":
+        # Stage A4a (docs/24): the peers come from the Comparable companies table, with their rules applied. Old cases'
+        # bare-number rows are read through the same table, so they give the answer they gave before.
+        from evf.comparables import model as CM
+        rows, ctx = CM.method_rows(case, mode)
+        return mode, dict(raw, **ctx), rows
     return mode, raw, entry.get("rows", {}).get(mode, [])
 
 

@@ -1,0 +1,12 @@
+# Comparable companies (stage A4, docs/24; decisions K1-K11 approved 17 December 2026).
+# These are thresholds for flags and limits on the peer table, never valuation inputs. The report names this file and
+# its fingerprint. Checks flag, never correct (P8): a flagged peer stays in until you exclude it with a reason.
+version: 1
+limits:
+  min_peers: 3              # K3: fewer usable peers than this is flagged (the auditor's T17 in A4b)
+  max_peers: 10             # K3: at most this many peers per case (keeps the Yahoo fetch light)
+  fy_gap_months: 6          # basis flag: a peer's financial year end this far from the company's (or the latest peer's)
+  price_max_age_days: 30    # basis flag: a peer price older than this (the auditor's T10 limit)
+  outlier_factor: 3         # flag: a multiple above this many times the median, or below the median divided by it
+  reason_min_words: 8       # flag: a peer's reason shorter than this (the auditor's T7 limit)
+standards: ["Ind AS", "IFRS", "US GAAP", "Other"]

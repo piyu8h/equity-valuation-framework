@@ -258,16 +258,26 @@ MULTIPLE_TYPES = {
 }
 
 
+BENCH_LABEL = {"median": "median", "mean": "arithmetic mean", "harmonic": "harmonic mean"}
+
+
 def multiples(params: dict, rows: list, mode: str) -> CalcResult:
     p = params
     metric_label, is_ev = MULTIPLE_TYPES.get(mode, ("Metric", False))
-    res = CalcResult(False, formula=("Value = benchmark (median) peer multiple x company metric" +
+    bench_name = p.get("_benchmark") or "median"
+    prem = _num(p.get("_premium")) or 0.0
+    res = CalcResult(False, formula=(f"Value = benchmark ({BENCH_LABEL.get(bench_name, bench_name)}) peer multiple" +
+                                     (" x (1 + your premium or discount)" if prem else "") + " x company metric" +
                                      ("; Equity = EV - net debt; per share = Equity / shares" if is_ev else "") +
                                      "   [method of comparables, R17 p6; mechanics CFA]"))
     peers = [v for v in (_num(r.get("Multiple")) for r in rows) if v is not None]
     need = ["metric"] + (["net_debt", "shares"] if is_ev else [])
     res.missing = _missing(p, need) + ([] if len(peers) >= 2 else ["at least 2 peer multiples (table)"])
     if res.missing:
+        return res
+    if is_ev and p.get("_bank"):
+        res.errors.append("An enterprise-value multiple is not meaningful for a bank or insurer: its debt is its raw "
+                          "material (F3). Choose P/B or P/E.")
         return res
     if p["metric"] <= 0:
         res.errors.append(f"The company's {metric_label} is not positive, so this multiple is not meaningful. Choose a sales-based multiple.")
@@ -276,9 +286,13 @@ def multiples(params: dict, rows: list, mode: str) -> CalcResult:
         res.warnings.append("Some peer multiples are zero or negative and were excluded.")
         peers = [v for v in peers if v > 0]
     scale = p.get("_mult_scale", 1.0)
-    bench = statistics.median(peers) * scale
+    stat = {"median": statistics.median, "mean": statistics.fmean, "harmonic": statistics.harmonic_mean}.get(
+        bench_name, statistics.median)
+    bench_raw = stat(peers) * scale
+    f = 1 + prem / 100.0
+    bench = bench_raw * f
     q = statistics.quantiles(peers, n=4) if len(peers) >= 3 else [min(peers), statistics.median(peers), max(peers)]
-    low_m, high_m = q[0] * scale, q[2] * scale
+    low_m, high_m = q[0] * scale * f, q[2] * scale * f
 
     def to_ps(m):
         v = m * p["metric"]
@@ -291,8 +305,12 @@ def multiples(params: dict, rows: list, mode: str) -> CalcResult:
     res.ok, res.value_per_share = True, vps
     if is_ev:
         res.equity_value = bench * p["metric"] - p["net_debt"]
-    res.lines = [("Number of peers", len(peers), "number"), ("Benchmark multiple (median)", bench, "multiple"),
-                 ("Peer multiple, 25th percentile", low_m, "multiple"), ("Peer multiple, 75th percentile", high_m, "multiple")]
+    res.lines = [("Number of peers", len(peers), "number"),
+                 (f"Benchmark multiple ({BENCH_LABEL.get(bench_name, bench_name)})", bench_raw, "multiple"),
+                 ("Peer multiple, 25th percentile" + (" (after your premium)" if prem else ""), low_m, "multiple"),
+                 ("Peer multiple, 75th percentile" + (" (after your premium)" if prem else ""), high_m, "multiple")]
+    if prem:
+        res.lines += [("Your premium (+) or discount (-), %", prem, "number"), ("Multiple applied", bench, "multiple")]
     if is_ev:
         res.lines += [("Implied enterprise value", bench * p["metric"], "money"), ("Less: net debt", -p["net_debt"], "money")]
     res.lines.append(("Value per share (relative value)", vps, "money"))

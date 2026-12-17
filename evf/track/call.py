@@ -131,6 +131,10 @@ def record_call(pack, case, an, claims: list[str], triggers: list[str]) -> dict:
     }
     from evf.audit import auditor as AUD
     body["audit"] = AUD.snapshot(case, an, pack)          # A9b: the challenges and answers at this moment
+    from evf.comparables import model as CM
+    comps = CM.snapshot(case)
+    if comps:                     # only with A4 peers, so earlier calls keep their exact shape
+        body["comparables"] = comps
     from evf.scenarios import scenarios as S
     scen = S.snapshot(case)
     if scen:                      # only when Bear or Bull values exist, so earlier calls keep their exact shape
