@@ -173,7 +173,7 @@ def test_report_appendix_only_after_the_page_was_opened_and_valuation_unchanged(
     c.combined = {"seen": True, "readings": {"growth:P2": {"choice": "in tension", "note": "Plant is 3.7%."}}}
     after = to_markdown(build_report(PACK, c, an))
     assert after.split("## 17.")[0].rstrip() == before.split("## 17.")[0].rstrip()
-    assert "## 17. Appendix: decision log" in before and "## 18. Appendix: decision log" in after
+    assert "## 18. Appendix: decision log" in before and "## 19. Appendix: decision log" in after
     assert "## 17. Appendix: combined view (supplementary)" in after
     assert "Analyst's reading: in tension. Plant is 3.7%." in after
     assert "| Growth and demand | Q1 | 86 | too few tone words |" in after

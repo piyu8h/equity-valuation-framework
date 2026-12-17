@@ -262,25 +262,28 @@ def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
 
 
 def reading_the_market(p: ReadingPack, c: CaseState, an: CaseAnalysis, price):
+    """What the price implies, one driver at a time, and where each method's verdict flips (A3b, docs/21 section 6;
+    docs/22 M4-M5). Nothing here changes an input."""
+    from evf.scenarios import implied as IM
     if not price:
         return
-    rows = []
-    for m, key, lo, hi, label in (("ddm", None, -0.10, 0.30, "dividend growth"), ("fcfe", "g2", -0.05, 0.12, "long-term FCFE growth"),
-                                  ("ri", "g", -0.10, 0.12, "residual income growth")):
-        o = an.outcomes.get(m)
-        if not o or not o.result.ok:
-            continue
-        mode, raw, rws = method_inputs(c, m)
-        k = key or ("g" if mode == "gordon" else "g2")
-        r_key = "r"
-        r_val = (raw.get(r_key) or {}).get("value")
-        hi_eff = min(hi, (r_val / 100 - 1e-4)) if r_val is not None else hi
-        g_impl = R.solve_for(m, mode, raw, rws, k, price, lo, hi_eff)
-        g_you = (raw.get(k) or {}).get("value")
-        rows.append([o.title, label, f"{g_you:.2f}%" if g_you is not None else "-",
-                     f"{g_impl:.2%}" if g_impl is not None else "no solution in range"])
-    if rows:
-        st.subheader("Reading the market (R17 p3)")
-        st.caption("What growth rate makes each model's value equal to today's price, holding your other inputs constant?")
-        st.dataframe(pd.DataFrame(rows, columns=["Model", "Variable", "Your assumption", "Implied by the price"]), hide_index=True)
-        learn_panel(p, ["reading_the_market"])
+    rows = IM.implied(c)
+    if not rows:
+        return
+    st.subheader("Reading the market (R17 p3): what the price implies")
+    st.caption(IM.ONE_AT_A_TIME + " The same value is where that method's verdict flips: its break-even, found as a "
+               "reverse stress test (start from 'the conclusion fails', find what causes it).")
+    table = [[f"{r.title} ({r.role})", r.label, _sfmt(r.base, r.unit),
+              _sfmt(r.implied, r.unit) if r.implied is not None else r.note, IM.margin_text(r),
+              r.evidence or "-", r.scenario_text or "-"] for r in rows]
+    st.dataframe(pd.DataFrame(table, columns=["Method", "Driver", "Your Base", "Implied by the price (break-even)",
+                                              "Your Base minus break-even", "Against the evidence",
+                                              "Your scenarios"]), hide_index=True, use_container_width=True)
+    for line in IM.conclusion_lines(c, rows) + IM.premium_lines(c, rows):
+        st.markdown(f"- {line}")
+    learn_panel(p, ["reading_the_market"])
+
+
+def _sfmt(v, unit):
+    from evf.scenarios.scenarios import fmt
+    return fmt(v, unit)

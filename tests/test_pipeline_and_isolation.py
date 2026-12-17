@@ -47,8 +47,10 @@ def test_practice_case_values_reports_and_exports(sid):
         assert prim.sens is not None and prim.tornado
     case.interpretation["point_estimate"] = prim.adjusted_value
     rep = build_report(PACK, case, an)
-    # case 6 also brings a transcript and figures: appendices 15 (Module 10) and 16 (page 11)
-    assert [s.number for s in rep.sections] == list(range(1, 18 if sid == "s6" else 16))
+    # case 6 also brings a transcript and figures: appendices 15 (Module 10) and 16 (page 11). Every case with a
+    # price and a growth or rate input gets "what the price implies" (A3b); s4 (asset-based only) has none.
+    n = 19 if sid == "s6" else (16 if sid == "s4" else 17)
+    assert [s.number for s in rep.sections] == list(range(1, n))
     assert rep.sections[-1].title == "Appendix: decision log"            # A7a: always last when there are entries
     md = to_markdown(rep)
     assert EX[sid]["facts"]["company_name"] in md

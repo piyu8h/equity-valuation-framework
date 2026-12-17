@@ -36,7 +36,7 @@ other programs. To remove everything, delete that folder and this project folder
 | 5. Financial statement quality | 1 | Checklist: No concern / Potential warning / Significant / Insufficient information. Never infers misconduct. |
 | 6. Methodology selection | 3. Select the model | Every method is scored on **C**ompany fit, **D**ata, **P**urpose. Every point comes from a visible rule. Overrides need a written reason. |
 | 7. Valuation execution | 2 + 4. Forecast and value | Calculators for DDM, FCFE, FCFF, residual income, multiples, asset-based, sum-of-the-parts and liquidation. Every input is tagged with its source. **Scenarios (stage A3a):** one Bear and one Bull for the whole case, typed by you with a reason for each driver (growth, years of high growth, long-term growth, required return, WACC, ROE), beside the evidence from page 11, the frozen beta data and the long-run ceiling; values outside it are labelled *beyond the evidence*, and the checks flag unfunded growth, growth above the ceiling or the required return, Bear better than Base and different Bases for one driver. |
-| 8. Interpretation | 5. Apply the conclusions | Football-field chart, sensitivity grid and tornado, mispricing, reading the market. Values are never averaged automatically. |
+| 8. Interpretation | 5. Apply the conclusions | Football-field chart, sensitivity grid and tornado, mispricing, reading the market. Values are never averaged automatically. **What the price implies (stage A3b):** for each method and each growth, duration, return, WACC or ROE input, the value the price needs (one driver at a time), which is also where that method's verdict flips (a reverse stress test); each placed against the evidence and your Bear or Bull case, and, with frozen beta data, the equity risk premium the price implies. |
 | 9. Research report | 5 | 14 sections, each item labelled Fact, Estimate, Assumption or Analyst judgement. Download as PDF, Excel or Markdown. |
 | 10. Management confidence | Supplementary (not Reading 17) | Paste or upload (.txt/.pdf) an earnings-call transcript. Scores how confident management's **language** is in the prepared remarks and in each Q&A answer, with every scoring word highlighted. Never changes the valuation; adds an appendix to the report when used. A fictional practice transcript is included. |
 | 11. Fundamental analysis | Supplementary (wider CFA) | 32 ratios in eight families from the company's own figures (shared with Module 7's history table), with trends, a DuPont breakdown, a check of your Module 7 growth and ROE assumptions against the history, and links to the Module 5 checklist. Never changes the valuation. Fictional practice figures included. |
@@ -66,7 +66,7 @@ other programs. To remove everything, delete that folder and this project folder
 ## 4. Checking that it works
 
 Double-click **`run_tests.bat`**. It runs:
-1. **364 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
+1. **378 automated tests:** hand-calculated formula checks, the method engine against the hand traces in `docs/02`,
    reset and isolation, save/load, exports, every screen for every practice case, the audit fixes, and the
    management-confidence model and Module 10 (scoring rules, transcript reading, labelled practice set, screen,
    reset, save/load, report appendix), fundamental analysis (every ratio, DuPont, edge cases, forecast check, page 11), and the tone model and combined
@@ -129,6 +129,7 @@ See **`docs/07_deployment.md`** for step-by-step instructions to publish the app
 | `docs/17_execution_protocols.md` | Execution protocols P1-P8: reviewed and decided |
 | `docs/18_a2_live_data_design.md` | Live company data (A2): design, decisions, and what A2a found when built |
 | `docs/19_a2c_official_check_design.md` | The official check (A2c): compare Yahoo's draft with the annual report (India, A2c-1; read from its PDF, A2c-3) and SEC EDGAR (US, A2c-2) |
+| `docs/22_curriculum_map.md` | The whole Level II curriculum in the framework (draft): each topic as evidence, check or challenge; macro approaches from Economics and Portfolio Management (M1-M10); Ethics mapping |
 | `docs/21_a3_scenarios_design.md` | Scenarios (A3): the product's objective (traceable, reproducible, challengeable), Bear/Base/Bull on evidence, implied values and break-evens, the Thesis Auditor proposal (A9); with an as-built section |
 | `docs/20_a7_real_companies_design.md` | Real companies (A7): WACC proposal and decision log (A7a), recorded calls and reviews (A7b), worked cases (A7c); with an as-built section for each |
 

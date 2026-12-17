@@ -266,7 +266,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     sections.append(s)
 
     for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
-              scenarios_section(case), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
+              scenarios_section(case), implied_section(case), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -500,6 +500,29 @@ def scenarios_section(case: CaseState) -> Section | None:
         s.para(f"Market price {fmt(px, currency=cur)} on {case.facts.get('market_price_date') or 'date not stated'}. "
                "Values per share after Module 7's adjustments where they apply.", NOTE)
     s.bullets([f"{S.KIND_LABELS[f.kind]}: {f.text}" for f in S.checks(case)], "Flags")
+    return s
+
+
+def implied_section(case: CaseState) -> Section | None:
+    """Appendix: what the price implies and the break-even values (A3b). Only with a market price and a method that
+    has scenario drivers."""
+    from evf.scenarios import implied as IM
+    from evf.scenarios.scenarios import fmt as sfmt
+    rows = IM.implied(case)
+    if not rows:
+        return None
+    s = Section(22, "Appendix: what the price implies, and break-even values")
+    px = case.facts.get("market_price")
+    s.para(f"Market price {fmt(px, currency=case.facts.get('currency') or '')} on "
+           f"{case.facts.get('market_price_date') or 'date not stated'}. " + IM.ONE_AT_A_TIME + " Each value is also "
+           "the method's break-even: where its verdict (above or below the price) flips, found as a reverse stress "
+           "test.", NOTE)
+    s.table(["Method", "Driver", "Your Base", "Implied by the price (break-even)", "Base minus break-even",
+             "Against the evidence", "Your scenarios"],
+            [[f"{r.title} ({r.role})", r.label, sfmt(r.base, r.unit),
+              sfmt(r.implied, r.unit) if r.implied is not None else r.note, IM.margin_text(r), r.evidence or "-",
+              r.scenario_text or "-"] for r in rows], ESTIMATE)
+    s.bullets(IM.conclusion_lines(case, rows) + IM.premium_lines(case, rows), "Challenge")
     return s
 
 

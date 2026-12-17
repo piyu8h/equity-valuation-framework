@@ -257,3 +257,51 @@ The full suite is 364 tests, and the four check scripts are unchanged.
 
 **Not done in A3a:** probabilities (G6) come with A3c. Implied values and break-evens are A3b. The football-field
 chart still shows the mechanical ranges until A3c.
+
+## 11. A3b as built (17 December 2026)
+
+**Where.** Module 8, "Reading the market (R17 p3): what the price implies". This replaces the old growth-only table.
+The report gains an appendix, "What the price implies, and break-even values", for every case with a market price
+and a method that has a growth, duration, return, WACC or ROE input. Code: `evf/scenarios/implied.py` (no
+Streamlit), using `registry.solve_for`.
+
+**What it shows**, for each selected method and each driver it uses, holding the other inputs at Base:
+- **The driver value at which the method's value equals the price.** This is after Module 7's adjustments, so the
+  value the method reports is the one that equals the price.
+- **Years of high growth** are solved as the first whole year at which the value crosses the price.
+- **No fit.** With no value inside the model's limits, it says so. For example, long-term growth is searched only
+  below the required return or WACC.
+- **The same number is the method's break-even:** where its verdict (above or below the price) flips. It is found as
+  a reverse stress test (docs/22 M5).
+- **"Your Base minus break-even":** how far your input is from that point.
+- **Against the evidence:** inside it, beyond it, or no evidence on file.
+- **Your scenarios:** whether the case on the other side of the price already reaches it (Bear when the Base is
+  above the price, Bull when below), or that none is saved yet.
+- **The challenge in words,** for the primary methods:
+  - your concluded value against the price;
+  - where each verdict flips;
+  - which break-evens lie inside the evidence ("the evidence alone does not rule out the market's view").
+- **The equity risk premium the price implies** (docs/22 M1): (implied required return − risk-free) ÷ your chosen
+  beta, beside the premium the case uses. It appears only when the case has frozen beta data and a chosen beta;
+  otherwise nothing is assumed.
+
+**Stated on the page and in the report:**
+- one driver at a time;
+- many combinations fit the same price, so none is "the" market's view (G7).
+
+**Proof.** `tests/test_implied.py` (14 tests):
+- Case s1's Gordon model gives g = 2.42/54 = 4.48%, which matches the hand calculation.
+- Every implied value, put back into its model, reproduces the price, for all five practice cases with drivers.
+- The years break-even is the first whole year that crosses the price.
+- Adjustments are respected.
+- "No solution" is said plainly.
+- The scenario text follows saved Bear values.
+- The premium needs a chosen beta.
+- The report and the Module 8 panel render.
+
+**Changes to existing tests.**
+- Three tests that count appendix numbers were updated for the new appendix.
+- One track-record test had a fixed date ("today" 16 March 2027) that became wrong when the calendar moved past 16
+  December. It now takes the due date from the call itself. This was a fault in the test, not the app.
+
+The full suite is 378 tests, and the four check scripts are unchanged.

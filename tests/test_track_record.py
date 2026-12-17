@@ -41,7 +41,7 @@ def review(c, call, ms="3m", price=None, claims=None, trigs=None, **kw):
                         claims=claims or [{"status": "held", "evidence": "margin 21.4%, Q3 results"},
                                           {"status": "too_early", "evidence": ""}],
                         triggers=trigs or [{"status": "not_hit", "evidence": "", "view_changed": None}],
-                        today=kw.pop("today", date(2027, 3, 16)), **kw)
+                        today=kw.pop("today", K.due_dates(call).get(ms, date.today())), **kw)
 
 
 # ---------------- recording ----------------
