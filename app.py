@@ -55,6 +55,9 @@ def main():
             render_decision_log(p, c)        # decision log (A7a): reads the case, never changes a value
         elif module == "calls":
             render_track_record(p, c)        # recorded calls and reviews (A7b): never changes a value
+        elif module == "audit":
+            from evf.ui.page_audit import render_audit
+            render_audit(p, c, analyse(p, c, with_sensitivity=False))   # Thesis audit (A9a): answers only
         elif module == "guide":
             from evf.ui.sidebar import module_states
             an = analyse(p, c, with_sensitivity=False)

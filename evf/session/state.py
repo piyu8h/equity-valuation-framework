@@ -53,13 +53,16 @@ class CaseState:
     # {"bear": {"growth": {"value": 4.0, "reason": "...", "beyond": False, "evidence": "...", "at": "..."}}, "bull": {}}.
     # Base is always Module 7's inputs. Written only when the user clicks "Save scenarios".
     scenarios: dict = field(default_factory=dict)
+    # Thesis audit (stage A9a, docs/23): {"answers": [...]}, each answer added, never edited (J7). The challenges are
+    # recomputed from the case, so only the answers are stored. Written only when the user saves an answer.
+    audit: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
                     or self.adjustments or self.interpretation or self.report or self.transcript or self.fundamentals
                     or self.combined or self.live_data or self.calls
-                    or self.scenarios)
+                    or self.scenarios or self.audit)
 
     @property
     def company_name(self) -> str:

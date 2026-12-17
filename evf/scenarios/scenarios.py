@@ -355,9 +355,10 @@ def values(case) -> list[MethodValues]:
 # ---------------- consistency checks (flag only) ----------------
 @dataclass
 class Flag:
-    kind: str       # funded | ceiling | defined | direction | net | same_base
+    kind: str       # funded | ceiling | defined | direction | net | same_base | base_beyond
     scenario: str
     text: str
+    subject: str = ""   # what the flag is about (method or driver id), stable when the numbers change
 
 
 KIND_LABELS = {"funded": "Funded growth", "ceiling": "Long-term ceiling", "defined": "Defined value",
@@ -412,13 +413,13 @@ def checks(case) -> list[Flag]:
                                       "shares, higher returns or a lower payout)."))
         for u, g in _effective(case, scn, "long_growth") if own("long_growth") else []:
             if g > lim[0] * 100 + 1e-9:
-                flags.append(Flag("ceiling", scn, f"{name}, {u.title}: long-term growth {g:.2f}% is above the long-run "
+                flags.append(Flag("ceiling", scn, subject=u.method, text=f"{name}, {u.title}: long-term growth {g:.2f}% is above the long-run "
                                   f"ceiling {lim[0] * 100:.2f}% ({lim[1]}). No company outgrows the economy forever."))
         for u, g in _effective(case, scn, "long_growth") if own("long_growth", "r", "wacc") else []:
             rate_id = "wacc" if u.method == "fcff" else "r"
             rate = next((v for w, v in _effective(case, scn, rate_id) if w.method == u.method), None)
             if rate is not None and g >= rate - 1e-9:
-                flags.append(Flag("defined", scn, f"{name}, {u.title}: long-term growth {g:.2f}% is not below the "
+                flags.append(Flag("defined", scn, subject=u.method, text=f"{name}, {u.title}: long-term growth {g:.2f}% is not below the "
                                   f"{'WACC' if rate_id == 'wacc' else 'required return'} {rate:.2f}%, so the "
                                   "constant-growth value does not exist."))
         if scn != "base":
@@ -444,7 +445,7 @@ def checks(case) -> list[Flag]:
         d = BY_ID[did]
         for b in sorted({round(u.base, 9) for u in uses if u.base is not None}):
             if beyond(ev.get(did), b):
-                flags.append(Flag("base_beyond", "base", f"Base: {d.label} {fmt(b, d.unit)} is {BEYOND} "
+                flags.append(Flag("base_beyond", "base", subject=did, text=f"Base: {d.label} {fmt(b, d.unit)} is {BEYOND} "
                                   f"({ev[did].range_text}). Say why in the input's note in Module 7."))
     for did, uses in used.items():
         bases = {round(u.base, 9) for u in uses if u.base is not None}

@@ -1,6 +1,6 @@
 # 22. The whole Level II curriculum in the framework: map and macro approaches (draft)
 
-> **Status: draft for approval (17 December 2026).**
+> **Status: H1-H5 approved 17 December 2026.**
 > - **Scanned so far:** SchweserNotes 2026 Book 1 (Quantitative Methods and Economics) and Book 5 (Portfolio
 >   Management and Ethics).
 > - **Not yet scanned:** Books 2-4. Their rows in section 2 are marked "awaiting the book" and say only what the

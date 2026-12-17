@@ -222,7 +222,7 @@ def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     if K.is_practice(c):
         st.info("Practice case: you can record a call to try the track record. It is marked *practice* and never "
                 "counted in a summary.", icon=":material/school:")
-    missing = K.blockers(c, an)
+    missing = K.blockers(c, an, p)
     if missing:
         st.caption("To record a call, first complete: " + "; ".join(missing) + ".")
     else:

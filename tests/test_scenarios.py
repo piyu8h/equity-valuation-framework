@@ -17,7 +17,7 @@ from evf.track import call as K
 from evf.track import log as L
 from tests.test_live_data import ROOT
 from tests.test_live_import import frozen_case, select
-from tests.test_track_record import CLAIMS, TRIGS, concluded
+from tests.test_track_record import CLAIMS, TRIGS, answer_all, concluded
 
 PACK = load_pack("reading17")
 EX = load_examples("reading17")
@@ -40,7 +40,6 @@ def test_drivers_map_to_each_methods_own_inputs():
                                                                 ("ri", "g")}
     assert [u.method for u in used["wacc"]] == ["fcff"] and [u.method for u in used["roe"]] == ["ri"]
     assert S.drivers_in_use(case("s4")) == {}            # asset-based and liquidation: no drivers
-
 
 def test_growth_evidence_is_the_page11_history_range():
     c = case("s6")
@@ -211,6 +210,7 @@ def test_report_appendix_only_with_values():
 def test_a_recorded_call_keeps_the_scenarios_in_its_fingerprint():
     c, an = concluded("s6")
     S.save(c, {"bear": {"growth": entry(7.0)}, "bull": {"growth": entry(11.0)}})
+    answer_all(c, an)                      # saving scenarios raises new challenges (A9a); answer them first
     k = K.record_call(PACK, c, an, CLAIMS, TRIGS)
     assert k["scenarios"]["drivers"]["bear"]["growth"]["value"] == 7.0 and K.intact(k)
     k["scenarios"]["drivers"]["bear"]["growth"]["value"] = 9.0

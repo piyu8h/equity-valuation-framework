@@ -92,6 +92,10 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     if illus:
         draft_reasons.append("illustrative (teaching) inputs are still used in: "
                              + ", ".join(R.CALCULATORS[m].title for m in illus))
+    from evf.audit import auditor as AUD
+    n_aud = len(AUD.open_material(AUD.review(case, an, pack=pack)))
+    if n_aud:
+        draft_reasons.append(f"{n_aud} material challenge{'s' if n_aud > 1 else ''} unanswered (Thesis audit)")
     sections: list[Section] = []
     price = f.get("market_price")
 

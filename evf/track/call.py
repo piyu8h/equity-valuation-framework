@@ -63,7 +63,7 @@ def is_practice(case) -> bool:
     return "(practice case)" in (case.facts.get("company_name") or "")
 
 
-def blockers(case, an) -> list[str]:
+def blockers(case, an, pack=None) -> list[str]:
     """What must exist before a call can be recorded."""
     out = []
     it = case.interpretation or {}
@@ -77,6 +77,10 @@ def blockers(case, an) -> list[str]:
         out.append("a concluded value per share (above)")
     if not (it.get("approach_rationale") or "").strip():
         out.append("the rationale for your conclusion (above)")
+    from evf.audit import auditor as AUD
+    n = len(AUD.open_material(AUD.review(case, an, pack=pack)))
+    if n:
+        out.append(f"answers to {n} material challenge{'s' if n > 1 else ''} in the Thesis audit (docs/23 J5)")
     return out
 
 
@@ -85,7 +89,7 @@ def record_call(pack, case, an, claims: list[str], triggers: list[str]) -> dict:
     from evf.analysis import method_inputs, selected_methods
     from evf.report.builder import build_report
     from evf.track import log as L
-    missing = blockers(case, an)
+    missing = blockers(case, an, pack)
     if missing:
         raise ValueError("Before recording a call, complete: " + "; ".join(missing) + ".")
     claims = [c.strip() for c in claims if c and c.strip()]

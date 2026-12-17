@@ -20,13 +20,25 @@ CLAIMS = ["Operating margin stays above 20% in FY2027", "Dividend grows at least
 TRIGS = ["Two quarters of volume decline"]
 
 
+def answer_all(c, an=None):
+    """Answer every open material challenge in the Thesis audit (A9a): recording a call needs it (docs/23 J5)."""
+    from evf.audit import auditor as A
+    for i in A.open_material(A.review(c, an, pack=PACK)):
+        if i.challenge.rule == "T14":
+            A.answer(c, i.challenge, A.ANSWER, evidence="No holdings; no trading in the last 12 months.")
+        else:
+            A.answer(c, i.challenge, A.CONCEDE, change="noted for the test: the case is a practice case")
+
+
 def concluded(sid="s1", value=None):
     c = build_case(PACK, EX[sid])
     an = analyse(PACK, c)
     v = value if value is not None else an.valued()[0].adjusted_value
     c.interpretation.update(approach="primary", approach_label="Rely on the primary method", point_estimate=v,
                             approach_rationale="the primary model fits a mature dividend payer")
-    return c, analyse(PACK, c)
+    an = analyse(PACK, c)
+    answer_all(c, an)
+    return c, an
 
 
 def recorded(**kw):

@@ -116,6 +116,14 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
             mod = p.module(u["module"]) if u["module"] != "?" else None
             st.markdown(f"- {'**' if u['critical'] else ''}{u['label']}{'**' if u['critical'] else ''}: {u['status']}"
                         + (f" (Module {mod['number']})" if mod else ""))
+    from evf.audit import auditor as AUD
+    n_open = len(AUD.open_material(AUD.review(c, an, pack=p)))
+    if sb.button(f"Thesis audit ({n_open} open)" if n_open else "Thesis audit", key=wkey(c, "nav", "audit"),
+                 width="stretch", icon=":material/gavel:",
+                 type="primary" if c.nav.get("module") == "audit" else "secondary",
+                 help="Challenges to your conclusion, each from a written rule; answer each before the report is final"):
+        go("audit")
+        st.rerun()
     if sb.button("Worked case guide", key=wkey(c, "nav", "guide"), width="stretch", icon=":material/checklist:",
                  type="primary" if c.nav.get("module") == "guide" else "secondary",
                  help="Every judgement a real case needs, with its evidence (ITC, Microsoft, HDFC Bank)"):
