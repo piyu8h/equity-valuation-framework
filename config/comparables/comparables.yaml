@@ -9,4 +9,6 @@ limits:
   price_max_age_days: 30    # basis flag: a peer price older than this (the auditor's T10 limit)
   outlier_factor: 3         # flag: a multiple above this many times the median, or below the median divided by it
   reason_min_words: 8       # flag: a peer's reason shorter than this (the auditor's T7 limit)
+  min_regression_peers: 8   # K7: the regression of the multiple on one driver runs only with this many peers
+  history_years: 4          # K8: the peers' multiples at this many past financial year ends (fetched peers)
 standards: ["Ind AS", "IFRS", "US GAAP", "Other"]

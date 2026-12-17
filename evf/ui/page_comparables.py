@@ -10,6 +10,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+from evf.comparables import evidence as CE
 from evf.comparables import fetch as CF
 from evf.comparables import model as CM
 from evf.data.fetch import clean_ticker
@@ -241,6 +242,7 @@ def _results(c: CaseState, mode: str):
         st.caption("The harmonic mean dampens the pull of very large multiples; the arithmetic mean is pulled up by "
                    "them; the median ignores both ends. These are statistics of the peers' multiples, not an average "
                    "of valuation methods.")
+    _evidence(c, mode, s)
     _choices(c, s)
     for p in CM.problems(c, mode):
         st.warning("**Comparables:** " + p, icon=":material/rule:")
@@ -263,5 +265,98 @@ def _choices(c: CaseState, s):
     CM.set_premium(c, newp, newwhy)
     if s.n and s.get(new) is not None:
         st.caption(f"Multiple applied: {CM.fmt_multiple(s.get(new))} x (1 {'+' if newp >= 0 else '-'} "
-                   f"{abs(newp):g}%) = {CM.fmt_multiple(s.get(new) * (1 + newp / 100))}. The side-by-side fundamentals "
-                   "that support a premium come in stage A4b.")
+                   f"{abs(newp):g}%) = {CM.fmt_multiple(s.get(new) * (1 + newp / 100))}. Argue it from the evidence "
+                   "above; a premium against every driver is challenged in the Thesis audit (T15).")
+
+
+def _evidence(c: CaseState, mode: str, s):
+    """A4b: the evidence for a premium or discount. Evidence only: nothing here changes a value."""
+    with st.expander("Evidence for a premium or discount (side by side, justified multiple, regression, the peers' "
+                     "history)", icon=":material/balance:", expanded=False):
+        side = CE.side_by_side(c, mode)
+        st.markdown("**The company against its peers** (page 11's ratio definitions; the company's figures from "
+                    "page 11, the peers' from their figures)")
+        view = []
+        for r in side:
+            row = {"Driver": r.driver.label, "Company": CE.fmt(r.company, r.driver.unit),
+                   "Peer median": CE.fmt(r.median, r.driver.unit), "Company is": r.position,
+                   f"Usually pushes {mode}": r.pushes}
+            row.update({name: CE.fmt(v, r.driver.unit) for name, v in r.peers})
+            view.append(row)
+        st.dataframe(pd.DataFrame(view), hide_index=True)
+        up, down = CE.direction_counts(side)
+        st.caption(f"{up} driver(s) point towards a premium and {down} towards a discount. The app does not turn "
+                   "these into a number: the premium is yours, with a reason. "
+                   + " ".join(f"{d.label}: {d.note}." for d in CE.DRIVERS if d.note and mode in d.applies))
+
+        j = CE.justified(c, mode)
+        st.markdown("**Justified multiple from your own inputs** (the forecasted-fundamentals approach)")
+        if j.value is not None:
+            bench = s.get(CM.benchmark(c)[0]) if s.n else None
+            gap = (f" The peers' benchmark {CM.fmt_multiple(bench)} is {bench / j.value - 1:+.0%} against it: either "
+                   "the peers are priced high (or low), or your inputs are cautious (or bold)." if bench else "")
+            st.info(f"{j.formula} = **{CM.fmt_multiple(j.value)}**.{gap}", icon=":material/function:")
+        else:
+            st.caption((j.formula + ": " if j.formula else "") + j.why + ".")
+        if j.inputs:
+            st.dataframe(pd.DataFrame(j.inputs, columns=["Input", "Value", "From"]), hide_index=True)
+
+        reg = CE.regression(c, mode)
+        st.markdown(f"**Regression of {mode} on {reg.driver.label.lower()}** (evidence, never the value; K7)")
+        if reg.slope is None:
+            st.caption(reg.why + ".")
+        else:
+            fitted = (f" The company's {CE.fmt(reg.company_x, reg.driver.unit)} gives a fitted {mode} of "
+                      f"{CM.fmt_multiple(reg.fitted)}." if reg.fitted is not None else "")
+            st.info(f"{reg.n} peers: {mode} = {reg.intercept:,.2f} + {reg.slope / 100:,.3f} x (driver in % points); "
+                    f"R² {reg.r2:.2f}, t-statistic of the slope {reg.t:,.2f}." + fitted, icon=":material/scatter_plot:")
+        st.caption(CE.CAUTIONS)
+
+        h = CE.peers_history(c, mode)
+        st.markdown("**Are the peers themselves expensive?** (fetched peers at their past year ends; K8)")
+        if h is None:
+            st.caption("Needs fetched peers: their frozen statements and prices give the past multiples.")
+        else:
+            hv = [{"Peer": name, **{p: CM.fmt_multiple(v) for p, v in zip(h.positions, vals)},
+                   "Today": CM.fmt_multiple(t)} for name, vals, t in h.rows]
+            hv.append({"Peer": "Median", **{p: CM.fmt_multiple(m) for p, m in zip(h.positions, h.medians)},
+                       "Today": CM.fmt_multiple(h.today)})
+            st.dataframe(pd.DataFrame(hv), hide_index=True)
+            if h.above_all:
+                st.warning("Today's peer median is above every past year end: the peer group may be priced high, so "
+                           "a relative value may overstate the share (T18).", icon=":material/trending_up:")
+            st.caption((h.why + ". " if h.why else "") + h.caveat)
+
+        if mode == "P/E":
+            _normalised(c)
+
+
+def _normalised(c: CaseState):
+    ne = CE.normalised_eps(c)
+    if ne is None:
+        return
+    st.markdown("**Normalised EPS** (cyclical earnings, Module 2: one year's EPS misleads; K9)")
+    st.caption(f"From page 11, in its units (per share when net income and shares are in the same units). Latest EPS "
+               f"{_fmt(ne.latest_eps)}.")
+    opts = []
+    if ne.average_eps is not None:
+        opts.append(("avg", f"Average EPS over {ne.years} year(s): {_fmt(ne.average_eps)}", ne.average_eps,
+                     f"normalised EPS: average of {ne.years} years on page 11 (A4b)"))
+    if ne.roe_eps is not None:
+        opts.append(("roe", f"Average ROE {ne.average_roe:.1%} x current book value per share {_fmt(ne.bvps)} = "
+                     f"{_fmt(ne.roe_eps)}", ne.roe_eps, "normalised EPS: average ROE x current BVPS, page 11 (A4b)"))
+    if not opts:
+        st.caption("Page 11 has no net income and shares to normalise from.")
+        return
+    for key, label, value, note in opts:
+        a, b = st.columns([3, 1])
+        a.write(label)
+        if b.button("Use as the company's EPS", key=wkey(c, "comp_norm", key)):
+            mode = "P/E"
+            entry = c.inputs.setdefault("multiples", {"mode": mode, "params": {}, "rows": {}})
+            entry.setdefault("params", {}).setdefault(mode, {})["metric"] = {
+                "value": round(value, 4), "provenance": "Calculated", "note": note, "at": CM.now_iso()}
+            for k in [k for k in st.session_state if isinstance(k, str)
+                      and k.startswith(wkey(c, "params", "multiples", mode))]:
+                st.session_state.pop(k, None)
+            st.rerun()

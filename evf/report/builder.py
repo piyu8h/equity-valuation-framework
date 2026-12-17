@@ -580,10 +580,50 @@ def comparables_section(case: CaseState) -> Section | None:
                f"Premium (+) or discount (-) to the benchmark: {pct:+g}%" + (f". Reason: {pwhy}" if pwhy else
                                                                              (". No reason written" if pct else ""))],
               JUDGEMENT)
+    _comparables_evidence(s, case, mode, stt)
     probs = CM.problems(case, mode)
     if probs:
         s.bullets(probs, "Open")
     return s
+
+
+def _comparables_evidence(s: Section, case: CaseState, mode: str, stt) -> None:
+    """A4b: the evidence for the premium or discount, printed as computed. Evidence only."""
+    from evf.comparables import evidence as CE
+    from evf.comparables import model as CM
+    side = CE.side_by_side(case, mode)
+    if any(r.company is not None or r.median is not None for r in side):
+        s.table(["Driver", "Company", "Peer median", "Company is", f"Usually pushes {mode}"],
+                [[r.driver.label, CE.fmt(r.company, r.driver.unit), CE.fmt(r.median, r.driver.unit), r.position,
+                  r.pushes] for r in side], ESTIMATE)
+    j = CE.justified(case, mode)
+    lines = []
+    if j.value is not None:
+        bench = stt.get(CM.benchmark(case)[0]) if stt.n else None
+        lines.append(f"Justified multiple from the case's own inputs: {j.formula} = {CM.fmt_multiple(j.value)} ("
+                     + "; ".join(f"{a} {b}, {c}" for a, b, c in j.inputs) + ")"
+                     + (f". The peers' benchmark {CM.fmt_multiple(bench)} is {bench / j.value - 1:+.0%} against it"
+                        if bench else ""))
+    else:
+        lines.append(f"Justified multiple: {j.why}")
+    reg = CE.regression(case, mode)
+    if reg.slope is not None:
+        lines.append(f"Regression of {mode} on {reg.driver.label.lower()} across {reg.n} peers: intercept "
+                     f"{reg.intercept:,.2f}, slope {reg.slope / 100:,.3f} per percentage point, R² {reg.r2:.2f}, "
+                     f"t {reg.t:,.2f}" + (f"; fitted for the company {CM.fmt_multiple(reg.fitted)}"
+                                          if reg.fitted is not None else "") + ". " + CE.CAUTIONS)
+    else:
+        lines.append(f"Regression: {reg.why}")
+    h = CE.peers_history(case, mode)
+    if h:
+        past = ", ".join(f"{p} {CM.fmt_multiple(m)}" for p, m in zip(h.positions, h.medians))
+        lines.append(f"Fetched peers' median {mode}: today {CM.fmt_multiple(h.today)}; {past}"
+                     + (" (today is above every past year end)" if h.above_all else "") + f". {h.caveat}")
+    ne = CE.normalised_eps(case) if mode == "P/E" else None
+    if ne:
+        lines.append(f"Cyclical earnings: average EPS over {ne.years} year(s) {fmt(ne.average_eps)}; average ROE x "
+                     f"current book value per share {fmt(ne.roe_eps)}; latest EPS {fmt(ne.latest_eps)} (page 11 units)")
+    s.bullets(lines, ESTIMATE)
 
 
 def audit_section(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Section | None:

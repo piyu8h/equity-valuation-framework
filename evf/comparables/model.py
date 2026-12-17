@@ -60,6 +60,8 @@ PARTS = [
     ("cash", "Cash (millions)", "number"),
     ("minority", "Preferred and minority interest (millions, optional)", "number"),
     ("fy_end", "Financial year end (YYYY-MM-DD)", "text"),
+    ("sales_growth", "Sales growth, % a year (optional)", "number"),     # A4b evidence only, never in a multiple
+    ("eps_growth", "EPS growth, % a year (optional)", "number"),
 ]
 PART_LABEL = {k: lbl for k, lbl, _ in PARTS}
 BASES = {"trailing": "Trailing (last financial year)", "forward": "Forward (a forecast year)"}
@@ -79,7 +81,8 @@ class Settings:
 
 def build_settings(raw: dict, data: bytes = b"") -> Settings:
     lim = dict((raw or {}).get("limits") or {})
-    need = ("min_peers", "max_peers", "fy_gap_months", "price_max_age_days", "outlier_factor", "reason_min_words")
+    need = ("min_peers", "max_peers", "fy_gap_months", "price_max_age_days", "outlier_factor", "reason_min_words",
+            "min_regression_peers", "history_years")
     bad = [k for k in need if not isinstance(lim.get(k), (int, float)) or isinstance(lim.get(k), bool) or lim[k] <= 0]
     if bad:
         raise ValueError(f"config/comparables/comparables.yaml: limits {bad} must be positive numbers")

@@ -1,6 +1,6 @@
 # 24. Stage A4: comparable companies, done properly (design)
 
-> **Status: K1-K11 approved 17 December 2026; A4a built (section 12).**
+> **Status: K1-K11 approved 17 December 2026; A4a and A4b built (sections 12 and 13).**
 > - **Plan:** docs/15 A4.
 > - **Rules carried forward:**
 >   - multiples need named, sourced peers (F8, docs/20);
@@ -309,3 +309,69 @@ Until then, the open problems show in Module 7, the report and the guide, but th
 **Testing.** As agreed on 17 December, A4a has no tests of its own; reviewers will check it later. The existing suite
 still passes (402). Four tests changed only for the new appendix's numbering and the scenario note's wording. The four
 check scripts are unchanged. A smoke run rendered Module 7 with typed and fetched peers (fake Yahoo) without errors.
+
+## 13. A4b as built (17 December 2026)
+
+**`evf/comparables/evidence.py`** (no Streamlit; evidence only, never a value):
+- **Side by side** (6a):
+  - drivers: compound revenue growth, latest EPS growth, ROE, net margin, EBITDA margin, debt to equity, and size
+    (context only);
+  - the company's figures come from page 11, after any years left out in Company data;
+  - a fetched peer's frozen statements are laid out as a page 11 table and run through the same ratio functions;
+  - a typed peer gives its latest-year ratios from its figures, plus optional typed sales and EPS growth;
+  - each driver shows above, below or in line (within 10% of the median), and whether it usually pushes this
+    multiple towards a premium or a discount.
+  The curriculum's drivers by multiple:
+  - growth up and debt down: every multiple up;
+  - ROE: P/B;
+  - net margin: P/S;
+  - EBITDA margin: EV/Sales.
+- **Justified multiple** (6b), from Module 7's own inputs only:
+  - r from residual income, the DDM or FCFE;
+  - g from the single-stage DDM or residual income, or else the long-term g, labelled;
+  - ROE from residual income, or else page 11;
+  - payout and net margin from page 11.
+  The formulas:
+  - P/E = payout x (1 + g) / (r - g), or payout / (r - g) on a forward basis;
+  - P/B = (ROE - g) / (r - g);
+  - P/S = net margin x payout x (1 + g) / (r - g).
+  A missing input gives "not on file". Enterprise-value multiples have no simple form; the FCFF value is their
+  intrinsic counterpart.
+- **Regression** (6c): ordinary least squares of the multiple on one driver:
+  - P/E on EPS growth;
+  - P/B on ROE;
+  - P/S on net margin;
+  - EV/EBITDA on revenue growth;
+  - EV/Sales on EBITDA margin.
+  It runs only with 8 or more usable peers (`min_regression_peers`). It shows the slope, R², the slope's t-statistic
+  and the company's fitted multiple, always with Book 1's cautions.
+- **The peers' own history** (6d), for fetched peers:
+  - the multiple at each of the last 4 year ends (`history_years`), from that year's statements, the adjusted
+    weekly close on or before the year end, and that year's diluted or basic average shares (or the share count);
+  - the median at each year end, set against today's median of the same peers;
+  - labelled approximate (adjusted closes, and today's exchange rate for statements in another currency).
+- **Normalised EPS** (7): shown when Module 2 says earnings are cyclical, for P/E:
+  - the average EPS over the years on page 11;
+  - average ROE x current book value per share.
+  A button puts the chosen one into the company's EPS (provenance Calculated, with its note and date). The click is
+  the analyst's choice.
+
+**Thesis Auditor rows T15-T18** (`config/audit/rules.yaml`; `auditor._comparables`):
+- **T15** (material): a premium or discount with no reason; or a reasoned one where at least two drivers point the
+  other way and none supports it.
+- **T16** (material): any basis flag on a peer that is not excluded (typed multiple without parts, basis not
+  stated, price date, year end or accounting standard).
+- **T17** (material): fewer usable peers than the minimum, or a peer with no reason (old bare-number peers
+  included).
+- **T18** (minor): today's median of the fetched peers is above every past year-end median.
+
+As with T1-T14, material ones keep the report in DRAFT and block recording a call until answered (J4, J5). So the
+practice cases, whose peers are old bare numbers, now carry T16 and T17 until the peers are completed.
+
+**Module 7:** an expander, "Evidence for a premium or discount", sits between the statistics and your benchmark and
+premium. **Report:** the comparables appendix prints the side-by-side table, the justified multiple with its inputs,
+the regression or why it did not run, the peers' history and the normalised EPS.
+
+**Testing.** As agreed, A4b has no tests of its own. The existing 402 tests pass unchanged. A smoke run rendered Module
+7 with fetched peers, page 11 history and cyclical earnings without errors. On that case the justified P/E (8.68x)
+matched a hand calculation from the sample history's payout.
