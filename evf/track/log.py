@@ -52,7 +52,8 @@ def _num(v, unit):
     return f"{v:,.2f}%" if unit == "pct" else f"{v:,.4g}"
 
 
-def decision_log(pack, case) -> list[Entry]:
+def decision_log(pack, case, with_audit: bool = True) -> list[Entry]:
+    """with_audit=False leaves out the Thesis audit entries (the auditor reads the log for its T7 rule)."""
     from evf.interview import flow
     out: list[Entry] = []
     for u in flow.unresolved_items(pack, case.facts):
@@ -132,6 +133,9 @@ def decision_log(pack, case) -> list[Entry]:
         for f in S.checks(case):
             out.append(Entry("Scenario check", S.KIND_LABELS[f.kind], f"{FLAG} {f.text}", "", ""))
 
+    if with_audit:
+        out += audit_entries(pack, case)
+
     it = case.interpretation or {}
     if it.get("approach"):
         pt = it.get("point_estimate")
@@ -141,6 +145,42 @@ def decision_log(pack, case) -> list[Entry]:
     if it.get("conglomerate_reason"):
         out.append(Entry("Module 8 interpretation", "Conglomerate discount explanation", it["conglomerate_reason"],
                          it.get("conglomerate_evidence", ""), ""))
+    return out
+
+
+def audit_entries(pack, case) -> list[Entry]:
+    """The Thesis audit in the log (A9b): every answer ever given, with its state, and each challenge still open
+    (material: OPEN; minor: a flag). Older answers stay, marked superseded; nothing is edited."""
+    from evf.audit import auditor as A
+    rules = A.load_rules()
+    items = A.review(case, pack=pack)
+    live = {i.challenge.key: i for i in items}
+    out = []
+    all_answers = A.answers(case)
+    for n, a in enumerate(all_answers):
+        later = any(b["key"] == a["key"] for b in all_answers[n + 1:])
+        i = live.get(a["key"])
+        if later:
+            state = "superseded by a later answer"
+        elif i is None:
+            state = "resolved by the change" if a["kind"] == A.CONCEDE else "no longer raised"
+        elif i.state == A.EARLIER:
+            state = "answered for earlier numbers"
+        else:
+            state = "current"
+        title = rules.rules.get(a["rule"], {}).get("title", a["rule"])
+        reason = (a["evidence"] + (f" (source: {a['source']})" if a["source"] else "")) if a["kind"] != A.CONCEDE \
+            else f"changed: {a['change']}"
+        out.append(Entry("Thesis audit", f"{a['rule']} {title}: {a['challenge']}",
+                         f"{A.KINDS[a['kind']].lower()} ({state})", reason, a["at"]))
+    for i in items:
+        if i.open:
+            ch = i.challenge
+            dec = ("OPEN: material challenge unanswered" if ch.level == A.MATERIAL
+                   else f"{FLAG} minor challenge unanswered")
+            out.append(Entry("Thesis audit", f"{ch.rule} {ch.title}: {ch.text}",
+                             dec + (" (numbers moved since the last answer)" if i.state == A.EARLIER else ""),
+                             "", ""))
     return out
 
 

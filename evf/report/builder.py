@@ -270,7 +270,7 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
     sections.append(s)
 
     for s in (confidence_section(case), fundamentals_section(pack, case), combined_section(pack, case, an),
-              scenarios_section(case), implied_section(case), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
+              scenarios_section(case), implied_section(case), audit_section(pack, case, an), live_data_section(case), calls_section(case), decision_log_section(pack, case)):
         if s:                                   # appendices are numbered after the last section present
             s.number = sections[-1].number + 1
             sections.append(s)
@@ -527,6 +527,38 @@ def implied_section(case: CaseState) -> Section | None:
               sfmt(r.implied, r.unit) if r.implied is not None else r.note, IM.margin_text(r), r.evidence or "-",
               r.scenario_text or "-"] for r in rows], ESTIMATE)
     s.bullets(IM.conclusion_lines(case, rows) + IM.premium_lines(case, rows), "Challenge")
+    return s
+
+
+def audit_section(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Section | None:
+    """Appendix: the Thesis audit (A9b, docs/23). Every challenge the rules raise, its state and answer, conceded
+    ones included, and the answers to challenges no longer raised."""
+    from evf.audit import auditor as A
+    rules = A.load_rules()
+    items = A.review(case, an, pack=pack)
+    if not items:
+        return None
+    s = Section(23, "Appendix: Thesis audit")
+    lim = rules.limits
+    s.para("Before this report was final, an auditor tried to disprove its conclusion. Each challenge comes from a "
+           "written rule (config/audit/rules.yaml, fingerprint " + rules.fingerprint[:16] + "...) applied to this "
+           "case's own numbers, so anyone can rerun it on the saved case. Limits: conclusion vs price "
+           f"{lim['price_gap_pct']:g}%, reasons {lim['reason_min_words']:g} words, price age "
+           f"{lim['price_max_age_days']:g} days, method spread {lim['methods_spread_pct']:g}%, rebuttals "
+           f"{lim['rebuttal_min_words']:g} words with a source. The analyst rebutted each challenge with evidence or "
+           "conceded it. The auditor changes no number and makes no recommendation.", NOTE)
+    om = A.open_material(items)
+    s.para(f"{len(items)} challenges: {sum(1 for i in items if i.challenge.level == A.MATERIAL)} material, "
+           f"{sum(1 for i in items if i.challenge.level == A.MINOR)} minor; {len(om)} material unanswered.", FACT)
+    s.table(["Rule", "Level", "Challenge", "State", "Answer", "When"],
+            [[f"{i.challenge.rule} {i.challenge.title}", i.challenge.level, i.challenge.text, i.state,
+              A.answer_text(i.answer), (i.answer or {}).get("at", "")[:16].replace("T", " ") or "-"] for i in items],
+            JUDGEMENT)
+    gone = A.past(case, items)
+    if gone:
+        s.table(["Earlier challenge", "State", "Answer", "When"],
+                [[f"{a['rule']}: {a['challenge']}", a["state"], A.answer_text(a), a["at"][:16].replace("T", " ")]
+                 for a in gone], JUDGEMENT)
     return s
 
 

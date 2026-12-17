@@ -210,6 +210,20 @@ def render_interpretation(p: ReadingPack, c: CaseState, an: CaseAnalysis):
         st.rerun()
 
 
+def audit_summary(p: ReadingPack, c: CaseState, an: CaseAnalysis):
+    """Module 8's line on the Thesis audit (A9b): the counts, and a button to the page."""
+    from evf.audit import auditor as AUD
+    items = AUD.review(c, an, pack=p)
+    om = AUD.open_material(items)
+    text = (f"**Thesis audit:** {len(items)} challenges to this conclusion, {len(om)} material unanswered. "
+            + ("Until they are answered the report stays DRAFT and the call cannot be recorded." if om else
+               "Every material challenge has an answer; all are printed in the report."))
+    (st.warning if om else st.info)(text, icon=":material/gavel:")
+    if st.button("Open the Thesis audit", key=wkey(c, "to_audit"), icon=":material/gavel:"):
+        go("audit")
+        st.rerun()
+
+
 def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     """Record this call (A7b, docs/20 F4): freeze value, price, inputs, decisions, claims and triggers."""
     from evf.track import call as K
@@ -222,6 +236,7 @@ def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     if K.is_practice(c):
         st.info("Practice case: you can record a call to try the track record. It is marked *practice* and never "
                 "counted in a summary.", icon=":material/school:")
+    audit_summary(p, c, an)
     missing = K.blockers(c, an, p)
     if missing:
         st.caption("To record a call, first complete: " + "; ".join(missing) + ".")

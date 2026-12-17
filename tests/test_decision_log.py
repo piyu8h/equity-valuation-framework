@@ -154,7 +154,8 @@ def test_log_survives_save_and_load_and_reaches_the_report():
 
 def test_a_case_without_decisions_has_no_log_appendix_entries_beyond_open_items():
     c = new_case("reading17")
-    assert all(x.decision.startswith("OPEN") for x in L.decision_log(PACK, c))
+    # open items, and the auditor's computed flags (A9b: an empty case has no currency, a minor challenge)
+    assert all(x.decision.startswith(("OPEN", L.FLAG)) for x in L.decision_log(PACK, c))
 
 
 # ---------------- pages ----------------

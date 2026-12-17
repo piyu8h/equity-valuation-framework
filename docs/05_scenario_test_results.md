@@ -1,6 +1,6 @@
 # Stage 5 - Scenario test results (generated)
 
-Generated 2026-12-17 11:20 by `tools/run_scenarios.py` in 25 s. Do not edit by hand: re-run `run_scenario_tests.bat` to refresh it.
+Generated 2026-12-17 11:33 by `tools/run_scenarios.py` in 34 s. Do not edit by hand: re-run `run_scenario_tests.bat` to refresh it.
 
 **Overall: 130 checks passed, 0 failed.** All five scenarios ran one after another in ONE app session, with New analysis + confirmation between each.
 
@@ -43,9 +43,9 @@ Primary estimate (Dividend discount model) 46.22 vs illustrative market price 52
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 822c11ce3d2a |
+| Starts from an empty case | PASS | case ID 5a0877917bb2 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 822c11ce3d2a -> 11ef7784f95a |
+| Practice case loaded into a NEW case ID | PASS | 5a0877917bb2 -> 1289d2eba4ee |
 | Company shown in sidebar | PASS | Steadfast Consumer Brands (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -61,11 +61,11 @@ Primary estimate (Dividend discount model) 46.22 vs illustrative market price 52
 | Report is marked DRAFT because of illustrative inputs | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Dividend discount model, Free cash flow to equity, Free cash flow to the firm, Residual income, Relative valuation (multiples); 10 material challenges unanswered (Thesis audit) |
 | Draft warning is visible on the report screen | PASS |  |
 | Report labels its content (Fact / Estimate / Assumption) | PASS | Fact, Estimate, Assumption, Analyst judgement, Note |
-| PDF export is a valid PDF | PASS | 20,936 bytes |
+| PDF export is a valid PDF | PASS | 27,252 bytes |
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 0d4a34df8bd1 |
+| After confirming: new empty case | PASS | new case ID dc300aac4a31 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -99,9 +99,9 @@ Primary estimate (Free cash flow to the firm) 22.02 vs illustrative market price
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 0d4a34df8bd1 |
+| Starts from an empty case | PASS | case ID dc300aac4a31 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 0d4a34df8bd1 -> 6c97a40dad91 |
+| Practice case loaded into a NEW case ID | PASS | dc300aac4a31 -> 2496c417a5a8 |
 | Company shown in sidebar | PASS | Nimbus Cloud Software (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -117,11 +117,11 @@ Primary estimate (Free cash flow to the firm) 22.02 vs illustrative market price
 | Report is marked DRAFT because of illustrative inputs | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Free cash flow to the firm, Residual income, Relative valuation (multiples); 8 material challenges unanswered (Thesis audit) |
 | Draft warning is visible on the report screen | PASS |  |
 | Report labels its content (Fact / Estimate / Assumption) | PASS | Fact, Estimate, Assumption, Analyst judgement, Note |
-| PDF export is a valid PDF | PASS | 16,563 bytes |
+| PDF export is a valid PDF | PASS | 21,670 bytes |
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 456f11731b6b |
+| After confirming: new empty case | PASS | new case ID 1bf5747c72d6 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -155,9 +155,9 @@ Primary estimate (Sum-of-the-parts) 40.00 vs illustrative market price 21.00: +9
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 456f11731b6b |
+| Starts from an empty case | PASS | case ID 1bf5747c72d6 |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 456f11731b6b -> 470a2ba77849 |
+| Practice case loaded into a NEW case ID | PASS | 1bf5747c72d6 -> 41be8ccbb92b |
 | Company shown in sidebar | PASS | Meridian Industries Group (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -173,11 +173,11 @@ Primary estimate (Sum-of-the-parts) 40.00 vs illustrative market price 21.00: +9
 | Report is marked DRAFT because of illustrative inputs | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Dividend discount model, Free cash flow to the firm, Sum-of-the-parts; 11 material challenges unanswered (Thesis audit) |
 | Draft warning is visible on the report screen | PASS |  |
 | Report labels its content (Fact / Estimate / Assumption) | PASS | Fact, Estimate, Assumption, Analyst judgement, Note |
-| PDF export is a valid PDF | PASS | 16,974 bytes |
+| PDF export is a valid PDF | PASS | 24,309 bytes |
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 6dfc48d7c3a2 |
+| After confirming: new empty case | PASS | new case ID 7c99ae725b4f |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -210,9 +210,9 @@ Primary estimate (Liquidation value) 0.00 vs illustrative market price 1.10: -10
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 6dfc48d7c3a2 |
+| Starts from an empty case | PASS | case ID 7c99ae725b4f |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 6dfc48d7c3a2 -> 9143644171b7 |
+| Practice case loaded into a NEW case ID | PASS | 7c99ae725b4f -> 3815f646a1f9 |
 | Company shown in sidebar | PASS | Harbor Steel Works (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -228,11 +228,11 @@ Primary estimate (Liquidation value) 0.00 vs illustrative market price 1.10: -10
 | Report is marked DRAFT because of illustrative inputs | PASS | unresolved critical assumptions: Going-concern assumption; the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Asset-based valuation, Liquidation value; 5 material challenges unanswered (Thesis audit) |
 | Draft warning is visible on the report screen | PASS |  |
 | Report labels its content (Fact / Estimate / Assumption) | PASS | Fact, Estimate, Assumption, Analyst judgement, Note |
-| PDF export is a valid PDF | PASS | 11,472 bytes |
+| PDF export is a valid PDF | PASS | 14,162 bytes |
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 8795836f8559 |
+| After confirming: new empty case | PASS | new case ID e208c3c8192c |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |
@@ -267,9 +267,9 @@ Primary estimate (Free cash flow to the firm) 40.78 vs illustrative market price
 
 | Check | Result | Detail |
 |---|---|---|
-| Starts from an empty case | PASS | case ID 8795836f8559 |
+| Starts from an empty case | PASS | case ID e208c3c8192c |
 | Starts on Module 1 | PASS | 1. Valuation objective |
-| Practice case loaded into a NEW case ID | PASS | 8795836f8559 -> 34204ab8449b |
+| Practice case loaded into a NEW case ID | PASS | e208c3c8192c -> 60d693318bd3 |
 | Company shown in sidebar | PASS | Brightline Logistics (practice case) |
 | Opens at Module 6 | PASS | 6. Methodology selection |
 | All 8 method verdicts and C/D/P points match the hand trace | PASS | 8/8 match |
@@ -285,11 +285,11 @@ Primary estimate (Free cash flow to the firm) 40.78 vs illustrative market price
 | Report is marked DRAFT because of illustrative inputs | PASS | the analyst's conclusion has not been written; illustrative (teaching) inputs are still used in: Free cash flow to equity, Free cash flow to the firm, Residual income, Relative valuation (multiples); 10 material challenges unanswered (Thesis audit) |
 | Draft warning is visible on the report screen | PASS |  |
 | Report labels its content (Fact / Estimate / Assumption) | PASS | Fact, Estimate, Assumption, Analyst judgement, Note |
-| PDF export is a valid PDF | PASS | 20,208 bytes |
+| PDF export is a valid PDF | PASS | 26,428 bytes |
 | Excel export opens with the expected sheets | PASS | Summary, Engine trace, Inputs, Input tables, Historical data, Results, Sensitivity, Statement quality, Industry, Unresolved |
 | No data from earlier scenarios in screens, report or Excel | PASS | clean |
 | New analysis asks for confirmation first | PASS |  |
-| After confirming: new empty case | PASS | new case ID 0d8c853c71c7 |
+| After confirming: new empty case | PASS | new case ID 143b3539d7f0 |
 | After confirming: no screen or upload state left from the old case | PASS | 0 leftover keys |
 | After confirming: company name gone from memory | PASS |  |
 | After confirming: back on Module 1 | PASS | 1. Valuation objective |

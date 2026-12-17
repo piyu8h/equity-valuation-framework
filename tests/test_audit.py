@@ -233,3 +233,70 @@ def test_audit_page_saves_an_answer():
     [b for b in at.button if b.label == "Save answer"][-1].click().run()
     assert not at.exception, [e.value for e in at.exception]
     assert A.latest(at.session_state["case"], "T14") is not None
+
+
+# ---------------- A9b: log, report, call, guide, Module 8 ----------------
+from evf.report.builder import to_markdown  # noqa: E402
+from evf.track import guide as GD  # noqa: E402
+from evf.track import log as L  # noqa: E402
+
+
+def test_log_shows_every_answer_open_material_and_minor_flags():
+    c = concluded("s1", rationale="cheap", market_price_date="2026-12-10")
+    entries = [e for e in L.decision_log(PACK, c) if e.area == "Thesis audit"]
+    assert any(e.decision.startswith("OPEN: material") for e in entries)
+    assert any(e.decision.startswith(L.FLAG) for e in entries)                  # T7, T11 spread: minor
+    ch = by_key(c, "T8|ddm")
+    A.answer(c, ch, A.CONCEDE, change="will replace D0 with the reported dividend")
+    A.answer(c, ch, A.CONCEDE, change="replaced D0 with the reported dividend")
+    rows = [e for e in L.decision_log(PACK, c) if e.area == "Thesis audit" and e.item.startswith("T8")]
+    states = [e.decision for e in rows if e.at]
+    assert states == ["conceded (superseded by a later answer)", "conceded (current)"]
+    assert L.undated_count(L.decision_log(PACK, c)) == L.undated_count(L.decision_log(PACK, c, with_audit=False))
+
+
+def test_report_appendix_lists_every_challenge_and_answer():
+    c = concluded("s6", market_price_date="2026-12-10")
+    A.answer(c, by_key(c, "T1"), A.REBUT, evidence="order book up 31% year on year per the Q2 investor "
+             "presentation and two new plants start in 2027", source="Q2 FY27 investor presentation, slide 9")
+    md = to_markdown(build_report(PACK, c, analyse(PACK, c)))
+    assert "Appendix: Thesis audit" in md and A.load_rules().fingerprint[:16] in md
+    assert "Rebutted. order book up 31%" in md and "Source: Q2 FY27 investor presentation, slide 9." in md
+    assert "unanswered" in md and "T14 Disclosure" in md
+
+
+def test_resolved_challenges_stay_in_the_report():
+    c = concluded("s6", market_price_date="2026-12-10")
+    A.answer(c, by_key(c, "T1"), A.CONCEDE, change="lowered the conclusion to the market's view")
+    c.interpretation["point_estimate"] = 62.5
+    md = to_markdown(build_report(PACK, c, analyse(PACK, c)))
+    assert "Earlier challenge" in md and "resolved by the change" in md
+
+
+def test_a_recorded_call_keeps_the_audit_in_its_fingerprint():
+    c = concluded("s6", market_price_date="2026-12-10")
+    an = analyse(PACK, c)
+    answer_all(c, an)
+    k = K.record_call(PACK, c, an, CLAIMS, TRIGS)
+    au = k["audit"]
+    assert au["rules_fingerprint"] == A.load_rules().fingerprint and au["limits"]["price_gap_pct"] == 5
+    assert {x["key"] for x in au["challenges"]} >= {"T1", "T14"} and K.intact(k)
+    next(x for x in au["challenges"] if x["key"] == "T14")["answer"]["evidence"] = "edited later"
+    assert not K.intact(k)
+
+
+def test_guide_step_and_module8_summary():
+    c = concluded("s6", market_price_date="2026-12-10")
+    step = next(s for s in GD.checklist(PACK, c, {}) if s.where == "audit")
+    assert step.status == GD.OPEN and "material unanswered" in step.detail
+    answer_all(c)
+    assert next(s for s in GD.checklist(PACK, c, {}) if s.where == "audit").status == GD.DONE
+    c2 = concluded("s6", market_price_date="2026-12-10")
+    c2.nav = {"module": "m8", "step": {}}
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
+    at.session_state["case"] = c2
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("Thesis audit:" in w.value and "material unanswered" in w.value for w in at.warning)
+    next(b for b in at.button if b.label == "Open the Thesis audit").click().run()
+    assert at.session_state["case"].nav["module"] == "audit"

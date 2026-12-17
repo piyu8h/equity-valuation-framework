@@ -129,6 +129,8 @@ def record_call(pack, case, an, claims: list[str], triggers: list[str]) -> dict:
         "claims": claims,
         "triggers": triggers,
     }
+    from evf.audit import auditor as AUD
+    body["audit"] = AUD.snapshot(case, an, pack)          # A9b: the challenges and answers at this moment
     from evf.scenarios import scenarios as S
     scen = S.snapshot(case)
     if scen:                      # only when Bear or Bull values exist, so earlier calls keep their exact shape

@@ -1,6 +1,6 @@
 # 23. Stage A9: the Investment Thesis Auditor (design)
 
-> **Status: J1-J9 approved 17 December 2026; A9a built (section 10).**
+> **Status: J1-J9 approved 17 December 2026; A9a and A9b built (sections 10 and 11).**
 > - **Origin:** the end-user review of 16 December ("an auditor that attempts to disprove the recommendation before
 >   the report is published").
 > - **Approved before this:** G9 (docs/21) placed it here, after A3b and before A4. H5 (docs/22) added the Ethics
@@ -202,3 +202,38 @@ is 397 tests, and the four check scripts are unchanged.
 - decision-log entries;
 - challenges and answers inside a recorded call's fingerprint;
 - the guide step and the Module 8 summary.
+
+## 11. A9b as built (17 December 2026)
+
+- **Report appendix "Thesis audit"** (every report):
+  - the rules file's fingerprint and the limits;
+  - the counts;
+  - a table of every challenge with its level, numbers, state, latest answer (evidence and source, or what changed)
+    and date;
+  - a second table of earlier challenges no longer raised: "resolved by the change" when conceded.
+- **Decision log** (area "Thesis audit"):
+  - every answer ever given, dated, marked current, superseded by a later answer, answered for earlier numbers,
+    resolved by the change, or no longer raised;
+  - each open material challenge as an OPEN entry;
+  - each open minor one as a flag, which is not counted as open or undated.
+  - The auditor's own T7 rule reads the log without these entries (`decision_log(..., with_audit=False)`), so the
+    two never call each other in a loop.
+- **Recorded call:** `audit` holds the rules fingerprint, the limits, every challenge with its state and latest
+  answer, and those no longer raised. All of it is inside the call's fingerprint, so editing an answer afterwards
+  breaks it.
+- **Worked-case guide:** the step "Answer the auditor's challenges" before recording.
+- **Module 8:** a summary line (warning while material challenges are open) and a button to the page, above
+  "Record this call".
+
+**Proof.** 5 more tests in `tests/test_audit.py`:
+- the log shows superseded and current answers and open and minor items, and adds no undated entries;
+- the appendix carries the fingerprint, a rebuttal with its source, unanswered items and T14;
+- resolved challenges stay in the report;
+- a call's fingerprint breaks when an answer is edited;
+- the guide step and the Module 8 summary and button work.
+
+Existing tests updated:
+- appendix numbers, since every report now has the audit appendix;
+- the empty-case log test, which now allows the minor "no currency" flag.
+
+The full suite is 402 tests.

@@ -88,6 +88,13 @@ def checklist(pack, case, states: dict) -> list[Step]:
         out.append(Step("Scenarios", "Type Bear and Bull values for each driver, each with a reason, against the "
                         "evidence shown", "m7", "Module 7, Scenarios", DONE if n else TODO,
                         f"{n} values, {len(S.checks(case))} flags" if n else ""))
+    from evf.audit import auditor as AUD
+    items = AUD.review(case, pack=pack)
+    om = AUD.open_material(items)
+    out.append(Step("Before recording", "Answer the auditor's challenges: rebut with evidence and a source, or "
+                    "concede and change the case", "audit", "Thesis audit", OPEN if om else DONE,
+                    f"{len(om)} material unanswered of {len(items)}" if om else f"{len(items)} challenges answered "
+                    "or minor"))
     entries = decision_log(pack, case)
     n_open = open_count(entries)
     out.append(Step("Before recording", "Close the open entries in the decision log (or leave them open knowingly)",
