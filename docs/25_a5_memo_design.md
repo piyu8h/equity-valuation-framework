@@ -1,6 +1,6 @@
 # 25. Stage A5: the investment memo (design)
 
-> **Status: L1-L10 approved 18 December 2026; A5a built (section 11).**
+> **Status: L1-L10 approved 18 December 2026; A5a built (section 11); A5b built (section 12). A5 is done.**
 > - **Plan:** docs/15 A5: "the app supplies the structure and checks it; it never writes the words."
 > - **Rules carried forward:**
 >   - you make every judgement (F2);
@@ -200,3 +200,57 @@ Until then, memo flags show on the memo page, in the report and in the guide, bu
 
 **Testing.** As agreed, A5a has no tests of its own. The existing 402 tests pass unchanged. A smoke run built the full
 report, the memo PDF and the Excel workbook, and rendered the memo page and Module 9, with no errors.
+
+## 12. A5b as built (18 December 2026)
+
+**The model check (L4)** lives in `evf/memo/memo.py`, in `model_view(case, claim)`.
+- **A claim on a model driver** (A3a) shows:
+  - your Module 7 Base;
+  - your Bear and Bull, when saved;
+  - the page 11 history range, for revenue growth and ROE;
+  - the peer median (A4b), when peers are in use.
+- **A claim on a page 11 ratio** shows:
+  - the latest year as "Base";
+  - the history range;
+  - Bear and Bull, when the ratio matches a model driver;
+  - the peer median, for the six ratios A4b compares.
+- **When a claim "differs from your model":**
+  - with Bear and Bull saved, when the target is outside them;
+  - otherwise, when it is more than 2 percentage points from Base (percentages), or more than 20% away (other units).
+- **A new claim column, "If it differs from your model: why".** A claim that differs and has no explanation is flagged.
+- **Units:** a claim in a different unit from its driver is not compared, and the page says so.
+- **Where it shows:** on the memo page under each claim, and in the report's memo page as a table, "The analyst's own
+  model / Agreement".
+
+**Auditor rows T19-T22** (in `config/audit/rules.yaml`; `auditor._memo`).
+- They are raised from the memo checker's flags, and only once the memo has content.
+- T19 is not checkable (material); T20 differs from your model without an explanation (material); T21 is a risk not
+  tied, or a catalyst with no date source (minor); T22 is vague wording or too long (minor).
+- Material ones keep the report in DRAFT and block a call until they are answered.
+- The auditor now has 22 rules.
+
+**Recorded calls (L8).**
+- `record_call` with no lists given takes the claims and triggers from the memo, with every field.
+- The whole memo goes inside the fingerprint: every part, each claim's model view, and the flags at that moment.
+- A real call needs at least one claim and one trigger in the memo (`memo_blockers`).
+- Practice cases with no memo keep the earlier typed boxes, and calls recorded before A5b read as before
+  (`item_text`).
+
+**Reviews.**
+- Each claim shows its target, date and where to check.
+- A claim whose date has not come yet is pre-marked "too early" (`not_due`), which you can change. A year with no
+  full date counts as the end of that calendar year, which is the cautious reading for a fiscal year.
+
+**Decision log** (`log.memo_entries`).
+- Each claim, the market difference, each catalyst, risk and trigger, dated.
+- A claim that differs without an explanation is OPEN; the other checker flags are flags.
+- Recorded calls now list structured claims as their one-line text.
+
+**Testing.** As agreed, A5b has no tests of its own. The existing 402 tests pass. A smoke run did the following,
+with no errors:
+- raised T19, T20 and T21 on a sample memo;
+- recorded a real call from the memo (fingerprint intact, FY2028 claim not due);
+- built the report and both PDFs;
+- rendered the memo, Module 8, Track record, Decision log and Thesis audit pages.
+
+The review form showed "too early" pre-selected.

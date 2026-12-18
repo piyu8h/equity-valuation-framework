@@ -306,9 +306,16 @@ def memo_section(case: CaseState, an: CaseAnalysis) -> Section:
     fl = MEMO.facts(case, an)
     s.table(["Item", "Value", "Label", "From"], [[f.item, f.value, f.label, f.source] for f in fl], FACT)
     opts = MEMO.driver_options(case)
+    claims = MEMO.items(case, "claims")
     s.table(["#", "Claim", "In the analyst's words"],
-            [[i, MEMO.claim_line(case, cl, opts), cl.get("text") or "-"]
-             for i, cl in enumerate(MEMO.items(case, "claims"), 1)], f"{OPINION}: thesis")
+            [[i, MEMO.claim_line(case, cl, opts), cl.get("text") or "-"] for i, cl in enumerate(claims, 1)],
+            f"{OPINION}: thesis")
+    views = [(i, cl, MEMO.model_view(case, cl)) for i, cl in enumerate(claims, 1)]
+    s.table(["#", "The analyst's own model", "Agreement"],
+            [[i, "; ".join(mv.lines()) or "-",
+              (f"DIFFERS: {mv.differs}" + (f" Explained: {cl['why']}" if cl.get("why") else " Not explained."))
+              if mv.differs else (mv.agrees or "not compared")] for i, cl, mv in views if mv.lines() or mv.differs],
+            f"{ESTIMATE}: the claims checked against the case (scenarios, page 11, comparables)")
     d = MEMO.memo(case).get("difference") or {}
     if d.get("text"):
         s.para(MEMO.difference_options(case).get(d.get("driver"), "Driver not chosen") + ".", ESTIMATE)
@@ -510,8 +517,11 @@ def calls_section(case: CaseState) -> Section | None:
                f"{k['price']['date'] or 'date not stated'} ({v / px - 1:+.1%}). Fingerprint {k['fingerprint']}: "
                + ("unchanged since recording." if K.intact(k) else "EDITED AFTER RECORDING (fingerprint does not match)."),
                FACT)
-        s.bullets([f"Claim {i + 1}: {x}" for i, x in enumerate(k["claims"])]
-                  + [f"Trigger {i + 1}: {x}" for i, x in enumerate(k["triggers"])], JUDGEMENT)
+        s.bullets([f"Claim {i + 1}: {K.item_text(x)}" for i, x in enumerate(k["claims"])]
+                  + [f"Trigger {i + 1}: {K.item_text(x)}" for i, x in enumerate(k["triggers"])], JUDGEMENT)
+        if k.get("memo"):
+            s.para(f"Taken from the investment memo; {len(k['memo'].get('flags') or [])} memo flag(s) open when "
+                   "recorded. The whole memo is inside the fingerprint.", NOTE)
         rows = []
         for r in k.get("reviews") or []:
             g, ret = K.gaps(k, r["price"]), K.returns(k, r)

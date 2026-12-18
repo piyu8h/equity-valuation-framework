@@ -1,7 +1,8 @@
 """Recorded calls and their reviews (A7b, docs/20 F4, F5). No Streamlit here.
 
 A call freezes, on the day the analyst concludes: the price, every method's value, the conclusion, every input with its
-source tag, the decision log, and up to three claims and three triggers in the analyst's words. A SHA-256 fingerprint
+source tag, the decision log, and up to three claims and three triggers. Since A5b these come from the investment memo,
+structured (driver, target, date, where to check), and the whole memo is inside the fingerprint. A SHA-256 fingerprint
 of all of that shows any later edit. Calls are added, never replaced; reviews are added, never edited, so the misses
 stay visible. Nothing is stored outside the case: Save case writes calls to the analyst's own file.
 No recommendation wording: a call records value against price, nothing more.
@@ -84,16 +85,59 @@ def blockers(case, an, pack=None) -> list[str]:
     return out
 
 
-def record_call(pack, case, an, claims: list[str], triggers: list[str]) -> dict:
-    """Freeze the call into case.calls and return it. Raises ValueError if something it needs is missing."""
+def memo_blockers(case) -> list[str]:
+    """L8 (A5b): a real call takes its claims and triggers from the investment memo, so it needs one of each there."""
+    if is_practice(case):
+        return []
+    from evf.memo import memo as MEMO
+    out = []
+    if not MEMO.items(case, "claims"):
+        out.append("at least one claim in the Investment memo (decision L8)")
+    if not MEMO.items(case, "triggers"):
+        out.append("at least one trigger in the Investment memo (decision L8)")
+    return out
+
+
+def item_text(x) -> str:
+    """A call's claim or trigger as one line: plain text (calls before A5b) or a structured memo item."""
+    if isinstance(x, dict):
+        line = x.get("line") or ""
+        return line + (f" {x['text']}" if x.get("text") else "")
+    return str(x)
+
+
+def not_due(x, today: date | None = None) -> bool:
+    """True when a structured claim's date has not come yet, so a review marks it 'too early' by itself (A5b)."""
+    if not isinstance(x, dict):
+        return False
+    from evf.memo import memo as MEMO
+    d = MEMO.due_date(x.get("by"))
+    return d is not None and (today or date.today()) < d
+
+
+def record_call(pack, case, an, claims: list[str] | None = None, triggers: list[str] | None = None) -> dict:
+    """Freeze the call into case.calls and return it. Raises ValueError if something it needs is missing.
+
+    With no claims and triggers given (A5b, L8) they come from the investment memo, every field kept, and the memo
+    goes inside the fingerprint. Plain-text lists are the earlier way, kept for practice cases written before A5."""
     from evf.analysis import method_inputs, selected_methods
     from evf.report.builder import build_report
     from evf.track import log as L
     missing = blockers(case, an, pack)
     if missing:
         raise ValueError("Before recording a call, complete: " + "; ".join(missing) + ".")
-    claims = [c.strip() for c in claims if c and c.strip()]
-    triggers = [t.strip() for t in triggers if t and t.strip()]
+    from evf.memo import memo as MEMO
+    memo_snap = None
+    if claims is None and triggers is None:
+        missing = memo_blockers(case)
+        if missing:
+            raise ValueError("Before recording a call, complete: " + "; ".join(missing) + ".")
+        memo_snap = MEMO.snapshot(case)
+        claims = [{k: v for k, v in c.items() if k != "model"} for c in (memo_snap or {}).get("claims", [])]
+        triggers = list((memo_snap or {}).get("triggers", []))
+    else:
+        claims = [c.strip() for c in (claims or []) if c and c.strip()]
+        triggers = [t.strip() for t in (triggers or []) if t and t.strip()]
     if len(claims) > MAX_ITEMS or len(triggers) > MAX_ITEMS:
         raise ValueError(f"At most {MAX_ITEMS} claims and {MAX_ITEMS} triggers.")
     f, it, ld = case.facts, case.interpretation, case.live_data or {}
@@ -131,6 +175,8 @@ def record_call(pack, case, an, claims: list[str], triggers: list[str]) -> dict:
     }
     from evf.audit import auditor as AUD
     body["audit"] = AUD.snapshot(case, an, pack)          # A9b: the challenges and answers at this moment
+    if memo_snap:                 # A5b: only for calls taken from the memo, so earlier calls keep their exact shape
+        body["memo"] = memo_snap
     from evf.comparables import model as CM
     comps = CM.snapshot(case)
     if comps:                     # only with A4 peers, so earlier calls keep their exact shape

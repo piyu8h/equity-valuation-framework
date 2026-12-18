@@ -51,9 +51,13 @@ def _call(c: CaseState, call: dict):
                                   columns=["Method", "Role", "Value per share", "After adjustments"]),
                      hide_index=True, width="stretch")
         a, b = st.columns(2)
-        a.markdown("**Claims**\n" + ("\n".join(f"{i + 1}. {x}" for i, x in enumerate(call["claims"])) or "\nnone written"))
-        b.markdown("**Triggers**\n" + ("\n".join(f"{i + 1}. {x}" for i, x in enumerate(call["triggers"]))
+        a.markdown("**Claims**\n" + ("\n".join(f"{i + 1}. {K.item_text(x)}" for i, x in enumerate(call["claims"]))
+                                     or "\nnone written"))
+        b.markdown("**Triggers**\n" + ("\n".join(f"{i + 1}. {K.item_text(x)}" for i, x in enumerate(call["triggers"]))
                                        or "\nnone written"))
+        if call.get("memo"):
+            st.caption(f"Claims and triggers taken from the investment memo, with every field; "
+                       f"{len(call['memo'].get('flags') or [])} memo flag(s) were open when recorded.")
         if call.get("draft_reasons"):
             st.caption("When recorded, the report was a draft: " + "; ".join(call["draft_reasons"]) + ".")
         st.markdown("**Fingerprint** (SHA-256 of everything recorded):")
@@ -91,9 +95,9 @@ def _review(call: dict, r: dict, cur: str):
                     + f", total return **{ret['total']:+.1%}**.")
         st.markdown(f"Value against price: **{g['at_call']:+.1%}** at the call, **{g['now']:+.1%}** now. The price moved "
                     f"**{g['moved']}**.")
-        rows = [[f"Claim {i + 1}", call["claims"][i], K.CLAIM_STATUS[x["status"]], x["evidence"] or "-"]
+        rows = [[f"Claim {i + 1}", K.item_text(call["claims"][i]), K.CLAIM_STATUS[x["status"]], x["evidence"] or "-"]
                 for i, x in enumerate(r["claims"])]
-        rows += [[f"Trigger {i + 1}", call["triggers"][i], K.TRIGGER_STATUS[x["status"]]
+        rows += [[f"Trigger {i + 1}", K.item_text(call["triggers"][i]), K.TRIGGER_STATUS[x["status"]]
                   + (f"; view changed: {x['view_changed']}" if x["status"] == "hit" else ""), x["evidence"] or "-"]
                  for i, x in enumerate(r["triggers"])]
         if rows:
@@ -141,15 +145,19 @@ def _add_review(c: CaseState, call: dict, cur: str):
                                 **unset(k("dv")))
             dvs = b.text_input("Dividends source", key=k("dvs"))
             claims, trigs = [], []
-            for i, text in enumerate(call["claims"]):
-                st.markdown(f"**Claim {i + 1}:** {text}")
+            for i, item in enumerate(call["claims"]):
+                early = K.not_due(item)
+                st.markdown(f"**Claim {i + 1}:** {K.item_text(item)}"
+                            + (f" *Its date ({item.get('by')}) has not come: marked too early; change it if the "
+                               "outcome is already known.*" if early else ""))
                 x, y = st.columns([1, 2])
-                s = x.radio("Result", list(K.CLAIM_STATUS), format_func=K.CLAIM_STATUS.get, index=None,
+                s = x.radio("Result", list(K.CLAIM_STATUS), format_func=K.CLAIM_STATUS.get,
+                            index=list(K.CLAIM_STATUS).index("too_early") if early else None,
                             key=k("cl", i), horizontal=True)
                 e = y.text_input("Evidence: a figure and its source (needed for held or failed)", key=k("cle", i))
                 claims.append({"status": s, "evidence": e})
-            for i, text in enumerate(call["triggers"]):
-                st.markdown(f"**Trigger {i + 1}:** {text}")
+            for i, item in enumerate(call["triggers"]):
+                st.markdown(f"**Trigger {i + 1}:** {K.item_text(item)}")
                 x, y, z = st.columns([1, 2, 1])
                 s = x.radio("Result", list(K.TRIGGER_STATUS), format_func=K.TRIGGER_STATUS.get, index=None,
                             key=k("tr", i), horizontal=True)

@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from evf.calcs import registry as R
-from evf.track.call import MILESTONES
+from evf.track.call import MILESTONES, item_text
 
 NO_DATE = "date not recorded"
 FLAG = "FLAG (computed now, flag only):"
@@ -117,7 +117,8 @@ def decision_log(pack, case, with_audit: bool = True) -> list[Entry]:
     for k in getattr(case, "calls", None) or []:
         out.append(Entry("Recorded call", f"Call {k['number']}: value {k['conclusion']['value']:,.2f} against price "
                          f"{k['price']['value']:,.2f}", f"recorded, fingerprint {k['fingerprint'][:12]}",
-                         "; ".join(k.get("claims") or []) or "no claims written", k["recorded_at"]))
+                         "; ".join(item_text(x) for x in k.get("claims") or []) or "no claims written",
+                         k["recorded_at"]))
         for r in k.get("reviews") or []:
             out.append(Entry("Call review", f"Call {k['number']}, {MILESTONES[r['milestone']][0].lower()} review",
                              f"price {r['price']:,.2f} on {r['price_date']}", r.get("note", ""), r["at"]))
@@ -134,6 +135,7 @@ def decision_log(pack, case, with_audit: bool = True) -> list[Entry]:
             out.append(Entry("Scenario check", S.KIND_LABELS[f.kind], f"{FLAG} {f.text}", "", ""))
 
     out += comparables_entries(case)
+    out += memo_entries(case)
 
     if with_audit:
         out += audit_entries(pack, case)
@@ -185,6 +187,43 @@ def comparables_entries(case) -> list[Entry]:
     if at:
         out.append(Entry("Comparable companies", "Premium (+) or discount (-) to the benchmark", f"{pct:+g}%",
                          why or ("" if not pct else "OPEN: no reason written"), at))
+    return out
+
+
+def memo_entries(case) -> list[Entry]:
+    """The investment memo in the log (A5b): each claim, the market difference, each catalyst, risk and trigger, dated;
+    a claim that differs from your model with no explanation is OPEN; the checker's other flags are flags."""
+    from evf.memo import memo as MEMO
+    if not MEMO.has_content(case):
+        return []
+    A = "Investment memo"
+    opts, bear = MEMO.driver_options(case), MEMO.bear_options(case)
+    out = []
+    for i, c in enumerate(MEMO.items(case, "claims"), 1):
+        mv = MEMO.model_view(case, c)
+        why = (c.get("why") or "").strip()
+        reason = c.get("text") or ""
+        if mv.differs:
+            reason = (reason + " | " if reason else "") + (f"differs from your model, explained: {why}" if why else
+                                                          "OPEN: differs from your model, no explanation")
+        out.append(Entry(A, f"Claim {i}", MEMO.claim_line(case, c, opts), reason, c.get("at", "")))
+    d = MEMO.memo(case).get("difference") or {}
+    if d.get("text"):
+        out.append(Entry(A, "Where you differ from the market",
+                         MEMO.difference_options(case).get(d.get("driver"), "driver not chosen"), d["text"],
+                         d.get("at", "")))
+    for i, k in enumerate(MEMO.items(case, "catalysts"), 1):
+        out.append(Entry(A, f"Catalyst {i}", f"{k.get('event') or 'event not named'}, expected {k.get('date') or 'no date'}"
+                         + (f" (claim {k['claim']})" if k.get("claim") else ""),
+                         f"date from: {k.get('date_source') or 'not stated'}", k.get("at", "")))
+    for i, r in enumerate(MEMO.items(case, "risks"), 1):
+        out.append(Entry(A, f"Risk {i}", bear.get(r.get("driver"), "no Bear driver chosen"), r.get("text") or "",
+                         r.get("at", "")))
+    for i, t in enumerate(MEMO.items(case, "triggers"), 1):
+        out.append(Entry(A, f"Trigger {i}", MEMO.trigger_line(t), "", t.get("at", "")))
+    for f in MEMO.check(case):
+        if f.kind != MEMO.DIFFERS:                 # already OPEN on its claim
+            out.append(Entry(A, f.part, f"{FLAG} {f.kind}: {f.text}", "", ""))
     return out
 
 

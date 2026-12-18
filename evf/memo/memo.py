@@ -18,6 +18,7 @@ from __future__ import annotations
 import hashlib
 import re
 from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,9 +31,15 @@ DIRECTIONS = {"below": "falls below", "above": "rises above"}
 YEAR = re.compile(r"(?<!\d)(19|20)\d{2}(?!\d)")          # FY2028, Mar-2028, 2028-03-31
 DIGIT = re.compile(r"\d")
 
-# Flag kinds (docs/25 section 4); A5b adds "differs from your model"
-NOT_CHECKABLE, NO_DATE_SOURCE, NOT_TIED, VAGUE, TOO_LONG, INCOMPLETE = (
-    "not checkable", "no date source", "not tied to the model", "vague wording", "too long", "incomplete")
+# Flag kinds (docs/25 section 4)
+NOT_CHECKABLE, NO_DATE_SOURCE, NOT_TIED, VAGUE, TOO_LONG, INCOMPLETE, DIFFERS = (
+    "not checkable", "no date source", "not tied to the model", "vague wording", "too long", "incomplete",
+    "differs from your model")
+# The fields a claim and a trigger keep (A5b: `why` explains a claim that differs from your own model, L4)
+CLAIM_KEYS = ("driver", "measure", "target", "unit", "by", "checked", "text", "why")
+TRIGGER_KEYS = ("measure", "direction", "threshold", "unit", "by", "source")
+CATALYST_KEYS = ("event", "date", "date_source", "claim")
+RISK_KEYS = ("driver", "text")
 
 
 # ---------------- settings ----------------
@@ -133,11 +140,12 @@ def _amount(v, unit) -> str:
     v = _num(v)
     if v is None:
         return "?"
+    s = f"{v:,.2f}".rstrip("0").rstrip(".")          # at most two decimals; 17 stays 17
     if unit == "%":
-        return f"{v:g}%"
+        return f"{s}%"
     if unit == "x":
-        return f"{v:g}x"
-    return f"{v:,g}" + ("" if unit in (None, "", "amount") else f" {unit}")
+        return f"{s}x"
+    return s + ("" if unit in (None, "", "amount") else f" {unit}")
 
 
 def claim_line(case, c: dict, opts: dict | None = None) -> str:
@@ -250,7 +258,7 @@ def user_words(case) -> int:
     m = memo(case)
     n = words((m.get("difference") or {}).get("text"))
     for c in m.get("claims") or []:
-        n += words(c.get("text")) + words(c.get("measure")) + words(c.get("checked"))
+        n += words(c.get("text")) + words(c.get("measure")) + words(c.get("checked")) + words(c.get("why"))
     for c in m.get("catalysts") or []:
         n += words(c.get("event")) + words(c.get("date_source"))
     for r in m.get("risks") or []:
@@ -286,6 +294,11 @@ def check(case) -> list[Flag]:
         if not (c.get("checked") or "").strip():
             out.append(Flag(p, INCOMPLETE, "say where a reviewer will find the outcome (Checked against)."))
         sentence(p, c.get("text"))
+        mv = model_view(case, c)
+        if mv.differs and not (c.get("why") or "").strip():
+            out.append(Flag(p, DIFFERS, mv.differs + " Say which it is: a mistake, or upside your model leaves out "
+                            "(the 'why' column)."))
+        sentence(p, c.get("why"))
 
     diff = memo(case).get("difference") or {}
     if difference_options(case) and not (diff.get("text") or "").strip():
@@ -330,6 +343,176 @@ def check(case) -> list[Flag]:
     if n > lim["total_words"]:
         out.append(Flag("Memo", TOO_LONG, f"{n} words of your text; one page is at most {lim['total_words']:g}."))
     return out
+
+
+# ---------------- the model check (A5b, L4) ----------------
+# Which model driver and which page 11 ratio describe the same thing, and the peer driver (A4b) for each.
+MODEL_RATIO = {"growth": "revenue_growth", "roe": "roe"}
+RATIO_MODEL = {v: k for k, v in MODEL_RATIO.items()}
+RATIO_PEER = {"revenue_growth": "growth", "revenue_cagr": "growth", "eps_growth": "eps_growth", "roe": "roe",
+              "net_margin": "net_margin", "ebitda_margin": "ebitda_margin", "debt_to_equity": "de"}
+UNIT_OF = {"pct": "%", "count": "years", "times": "x", "days": "days", "money": "amount"}
+
+
+@dataclass
+class ModelView:
+    """What your own case says about a claim's driver, in the claim's units (percent as typed: 8 = 8%)."""
+    unit: str | None = None          # the driver's unit: %, x, days, years, amount
+    base: float | None = None
+    base_note: str = ""              # "your Module 7 input", "latest year on page 11"
+    bear: float | None = None
+    bull: float | None = None
+    hist_low: float | None = None
+    hist_high: float | None = None
+    hist_years: int = 0
+    peer_median: float | None = None
+    peer_note: str = ""
+    differs: str = ""                # why the claim differs from the model, or "" when it agrees or cannot be compared
+    agrees: str = ""                 # "inside your Bear-Bull range", "within tolerance of Base", "" when not compared
+
+    def lines(self) -> list[str]:
+        f = lambda v: _amount(v, self.unit)      # noqa: E731
+        out = []
+        if self.base is not None:
+            out.append(f"Base {f(self.base)} ({self.base_note})")
+        if self.bear is not None or self.bull is not None:
+            out.append(f"Bear {f(self.bear) if self.bear is not None else '-'}, Bull "
+                       f"{f(self.bull) if self.bull is not None else '-'}")
+        if self.hist_low is not None:
+            out.append(f"history {f(self.hist_low)} to {f(self.hist_high)} ({self.hist_years} years, page 11)")
+        if self.peer_median is not None:
+            out.append(f"peer median {f(self.peer_median)} ({self.peer_note})")
+        return out
+
+
+def _ratio_history(case, rid: str):
+    """(values in the claim's units, years) of a page 11 ratio, with its unit."""
+    from evf.fundamentals.ratios import load_settings as fa_settings
+    from evf.scenarios import scenarios as S
+    unit = next((r["unit"] for r in fa_settings().ratios if r["id"] == rid), None)
+    try:
+        fa, _ = S.history(case)
+    except Exception:  # noqa: BLE001  (no history on file)
+        return [], [], unit
+    r = fa.ratios.get(rid)
+    if r is None:
+        return [], [], unit
+    pairs = [(c.value * (100 if unit == "pct" else 1), y) for c, y in zip(r.cells, fa.years) if c.has_value]
+    return [v for v, _ in pairs], [y for _, y in pairs], unit
+
+
+def _peer_median(case, peer_id: str | None):
+    if not peer_id:
+        return None, ""
+    from evf.comparables import evidence as CE
+    from evf.comparables import model as CM
+    if not CM.in_use(case):
+        return None, ""
+    try:
+        row = next((r for r in CE.side_by_side(case, CM.mode_of(case)) if r.driver.id == peer_id), None)
+    except Exception:  # noqa: BLE001
+        return None, ""
+    if row is None or row.median is None:
+        return None, ""
+    scale = 100 if row.driver.unit == "pct" else 1
+    return row.median * scale, f"{len([v for _, v in row.peers if v is not None])} peers, A4b"
+
+
+def model_view(case, c: dict) -> ModelView:
+    """The model check for one claim (docs/25 sections 3-4): Base, Bear and Bull, the history range and the peer
+    median for its driver; and whether the target differs from your own model (L4). Flags only."""
+    from evf.scenarios import scenarios as S
+    drv = c.get("driver") or ""
+    kind, _, did = drv.partition(":")
+    mv = ModelView()
+    if kind == "model" and did in S.BY_ID:
+        d = S.BY_ID[did]
+        mv.unit = UNIT_OF.get(d.unit)
+        uses = S.drivers_in_use(case).get(did) or []
+        bases = [u.base for u in uses if u.base is not None]
+        if bases:
+            mv.base, mv.base_note = bases[0], "your Module 7 input" + (
+                f", {uses[0].title}" if len({round(b, 9) for b in bases}) > 1 else "")
+        rid = MODEL_RATIO.get(did)
+    elif kind == "ratio":
+        rid = did
+        did = RATIO_MODEL.get(rid)
+    else:
+        return mv
+    if rid:
+        vals, years, unit = _ratio_history(case, rid)
+        if kind == "ratio":
+            mv.unit = UNIT_OF.get(unit)
+            if vals:
+                mv.base, mv.base_note = vals[-1], f"latest year on page 11, {years[-1]}"
+        if vals and UNIT_OF.get(unit) == mv.unit:
+            mv.hist_low, mv.hist_high, mv.hist_years = min(vals), max(vals), len(vals)
+        mv.peer_median, mv.peer_note = _peer_median(case, RATIO_PEER.get(rid))
+        if mv.unit != "%":
+            mv.peer_median = None if UNIT_OF.get(unit) != mv.unit else mv.peer_median
+    if did:
+        st = S.stored(case)
+        bear, bull = (st.get("bear") or {}).get(did), (st.get("bull") or {}).get(did)
+        mv.bear = bear.get("value") if bear else None
+        mv.bull = bull.get("value") if bull else None
+    t = _num(c.get("target"))
+    if t is None or mv.unit is None:
+        return mv
+    if (c.get("unit") or mv.unit) != mv.unit:
+        mv.differs = ""
+        mv.agrees = f"not compared: the claim is in '{c.get('unit')}', the driver in '{mv.unit}'"
+        return mv
+    lim = load_settings().limits
+    f = lambda v: _amount(v, mv.unit)      # noqa: E731
+    if mv.bear is not None and mv.bull is not None:
+        lo, hi = min(mv.bear, mv.bull), max(mv.bear, mv.bull)
+        if lo <= t <= hi:
+            mv.agrees = f"inside your Bear-Bull range ({f(lo)} to {f(hi)})"
+        else:
+            mv.differs = f"The target {f(t)} is outside your own Bear-Bull range for this driver ({f(lo)} to {f(hi)})."
+    elif mv.base is not None:
+        if mv.unit == "%":
+            gap, ok = abs(t - mv.base), abs(t - mv.base) <= lim["base_points"]
+            how = f"{gap:.2f} percentage points"
+            tol = f"{lim['base_points']:g} points"
+        else:
+            rel = abs(t - mv.base) / abs(mv.base) * 100 if mv.base else float("inf")
+            ok, how, tol = rel <= lim["base_relative_pct"], f"{rel:.0f}%", f"{lim['base_relative_pct']:g}%"
+        if ok:
+            mv.agrees = f"within {tol} of Base ({f(mv.base)})"
+        else:
+            mv.differs = (f"The target {f(t)} is {how} from Base ({f(mv.base)}, {mv.base_note}); the tolerance is "
+                          f"{tol}.")
+    return mv
+
+
+def snapshot(case) -> dict | None:
+    """What a recorded call keeps of the memo (A5b): every part with its fields and dates, the checker's flags at that
+    moment, and the settings file's fingerprint. None when the memo is empty."""
+    if not has_content(case):
+        return None
+    m = memo(case)
+    return {"settings_fingerprint": load_settings().fingerprint,
+            "claims": [{**c, "model": model_view(case, c).lines(), "line": claim_line(case, c)}
+                       for c in items(case, "claims")],
+            "difference": dict(m.get("difference") or {}),
+            "catalysts": items(case, "catalysts"), "risks": items(case, "risks"),
+            "triggers": [{**t, "line": trigger_line(t)} for t in items(case, "triggers")],
+            "flags": [{"part": f.part, "kind": f.kind, "text": f.text} for f in check(case)]}
+
+
+def due_date(text) -> date | None:
+    """The last day a 'by' text can mean: a full date as written; otherwise the end of the year it names (so a review
+    before then marks the claim 'too early' by itself). None when no year is written."""
+    s = str(text or "")
+    m = re.search(r"(?<!\d)((?:19|20)\d{2})-(\d{2})-(\d{2})(?!\d)", s)
+    if m:
+        try:
+            return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            pass
+    y = YEAR.search(s)
+    return date(int(y.group(0)), 12, 31) if y else None
 
 
 def earlier_text(case) -> dict:

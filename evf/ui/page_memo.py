@@ -96,11 +96,22 @@ def render_memo(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                                  ("Target", "target", "number", None), ("Unit", "unit", "select", units),
                                  ("By (with the year)", "by", "text", None),
                                  ("Checked against", "checked", "text", None),
-                                 ("Your sentence", "text", "text", None)], lim["max_claims"])
-    M.save_part(c, "claims", rows, ("driver", "measure", "target", "unit", "by", "checked", "text"))
+                                 ("Your sentence", "text", "text", None),
+                                 ("If it differs from your model: why", "why", "text", None)], lim["max_claims"])
+    M.save_part(c, "claims", rows, M.CLAIM_KEYS)
     opts = M.driver_options(c)
     for i, cl in enumerate(M.items(c, "claims"), 1):
         st.markdown(f"**Claim {i}:** {M.claim_line(c, cl, opts)}" + (f" *{cl['text']}*" if cl.get("text") else ""))
+        mv = M.model_view(c, cl)
+        if mv.lines() or mv.differs or mv.agrees:
+            msg = "Your model: " + ("; ".join(mv.lines()) or "no value on file") + ". "
+            if mv.differs:
+                msg += ("**Differs:** " + mv.differs + (f" Your explanation: *{cl['why']}*" if cl.get("why") else
+                                                        " Explain it in the last column, or change the claim or "
+                                                        "your model."))
+            elif mv.agrees:
+                msg += "Agrees: " + mv.agrees + "."
+            (st.warning if mv.differs and not cl.get("why") else st.caption)(msg)
 
     st.subheader("2. Where you differ from the market")
     dopts = M.difference_options(c)
@@ -123,7 +134,7 @@ def render_memo(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                                     ("Expected date (month or quarter, with the year)", "date", "text", None),
                                     ("Source of the date", "date_source", "text", None),
                                     ("Proves or disproves", "claim", "select", claims_n)], lim["max_items"])
-    M.save_part(c, "catalysts", rows, ("event", "date", "date_source", "claim"))
+    M.save_part(c, "catalysts", rows, M.CATALYST_KEYS)
 
     st.subheader(f"4. Risks, tied to your Bear case (up to {lim['max_items']:g})")
     bear = M.bear_options(c)
@@ -131,7 +142,7 @@ def render_memo(p: ReadingPack, c: CaseState, an: CaseAnalysis):
         st.caption("Save a Bear case in Module 7 (Scenarios) first: each risk is tied to a Bear number (L5).")
     rows = _editor(c, "risks", [("Bear driver", "driver", "select", bear),
                                 ("How the risk happens (your words)", "text", "text", None)], lim["max_items"])
-    M.save_part(c, "risks", rows, ("driver", "text"))
+    M.save_part(c, "risks", rows, M.RISK_KEYS)
 
     st.subheader(f"5. What would change your mind (up to {lim['max_items']:g})")
     rows = _editor(c, "triggers", [("Measure", "measure", "text", None),
@@ -139,7 +150,7 @@ def render_memo(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                                    ("Threshold", "threshold", "number", None), ("Unit", "unit", "select", units),
                                    ("By (with the year)", "by", "text", None),
                                    ("Source to watch", "source", "text", None)], lim["max_items"])
-    M.save_part(c, "triggers", rows, ("measure", "direction", "threshold", "unit", "by", "source"))
+    M.save_part(c, "triggers", rows, M.TRIGGER_KEYS)
     for i, t in enumerate(M.items(c, "triggers"), 1):
         st.markdown(f"**Trigger {i}:** {M.trigger_line(t)}")
 
@@ -155,7 +166,9 @@ def render_memo(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     flags = M.check(c)
     n = M.user_words(c)
     st.caption(f"{n} of {lim['total_words']:g} words of your text. The checker flags; it never rewrites. Rules and "
-               "word lists: config/memo/memo.yaml.")
+               "word lists: config/memo/memo.yaml. In the Thesis audit, 'not checkable' (T19) and 'differs from your "
+               "model' (T20) are material challenges: the report stays DRAFT and a call cannot be recorded until each "
+               "is answered; the other flags are minor (T21, T22).")
     if flags:
         for f in flags:
             st.warning(f"**{f.part}, {f.kind}:** {f.text}", icon=":material/rule:")

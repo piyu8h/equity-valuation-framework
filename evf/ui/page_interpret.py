@@ -229,15 +229,17 @@ def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
     from evf.track import call as K
     st.subheader("Record this call (optional)")
     st.caption("Freezes today's conclusion so it can be checked later: the price, every method's value, your concluded "
-               "value, every input with its source, the decision log, and up to three claims and three triggers in your "
-               "words. A fingerprint (SHA-256) shows any later edit. A call is kept in the case only (*Save case* "
+               "value, every input with its source, the decision log, and the claims and triggers from your Investment "
+               "memo, with every field. A fingerprint (SHA-256) shows any later edit. A call is kept in the case only (*Save case* "
                "writes it to your file); it is never changed or removed, and recording again adds a new call. It "
                "records value against price: no buy or sell wording.")
     if K.is_practice(c):
         st.info("Practice case: you can record a call to try the track record. It is marked *practice* and never "
                 "counted in a summary.", icon=":material/school:")
     audit_summary(p, c, an)
-    missing = K.blockers(c, an, p)
+    from evf.memo import memo as MEMO
+    use_memo = MEMO.has_content(c) or not K.is_practice(c)      # L8: real calls take claims and triggers from the memo
+    missing = K.blockers(c, an, p) + (K.memo_blockers(c) if use_memo else [])
     if missing:
         st.caption("To record a call, first complete: " + "; ".join(missing) + ".")
     else:
@@ -247,11 +249,25 @@ def record_call_panel(p: ReadingPack, c: CaseState, an: CaseAnalysis):
                     f"({c.facts.get('market_price_date') or 'date not stated'}): value {v / px - 1:+.1%} against "
                     "price.")
         with st.form(wkey(c, "call_form")):           # not cleared on submit: a refusal keeps what was typed
-            st.markdown("**Claims**: what must be true for your value to hold, checkable later, with a number and a "
-                        "date (for example *operating margin stays above 35% in FY2027*).")
-            claims = [st.text_input(f"Claim {i + 1}", key=wkey(c, "call_claim", i)) for i in range(K.MAX_ITEMS)]
-            st.markdown("**Triggers**: what would change your view (for example *two quarters of volume decline*).")
-            trig = [st.text_input(f"Trigger {i + 1}", key=wkey(c, "call_trig", i)) for i in range(K.MAX_ITEMS)]
+            if use_memo:
+                opts = MEMO.driver_options(c)
+                st.markdown("**From your Investment memo** (change them there):\n"
+                            + "\n".join(f"- Claim {i}: {MEMO.claim_line(c, x, opts)}"
+                                        for i, x in enumerate(MEMO.items(c, "claims"), 1))
+                            + "\n" + "\n".join(f"- Trigger {i}: {MEMO.trigger_line(x)}"
+                                                for i, x in enumerate(MEMO.items(c, "triggers"), 1)))
+                nf = len(MEMO.check(c))
+                if nf:
+                    st.caption(f"The memo has {nf} open flag(s); they are recorded with the call.")
+                claims = trig = None
+            else:
+                st.markdown("**Claims** (practice case with no memo: typed here): what must be true for your value "
+                            "to hold, with a number and a date (for example *operating margin stays above 35% in "
+                            "FY2027*).")
+                claims = [st.text_input(f"Claim {i + 1}", key=wkey(c, "call_claim", i)) for i in range(K.MAX_ITEMS)]
+                st.markdown("**Triggers**: what would change your view (for example *two quarters of volume "
+                            "decline*).")
+                trig = [st.text_input(f"Trigger {i + 1}", key=wkey(c, "call_trig", i)) for i in range(K.MAX_ITEMS)]
             sure = st.checkbox("I understand a recorded call is never changed or removed.", key=wkey(c, "call_ok"))
             if st.form_submit_button("Record this call", type="primary", icon=":material/lock:"):
                 if not sure:

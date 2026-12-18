@@ -106,7 +106,7 @@ def checklist(pack, case, states: dict) -> list[Step]:
     out.append(Step("Before recording", "Close the open entries in the decision log (or leave them open knowingly)",
                     "log", "Decision log", OPEN if n_open else DONE, f"{n_open} open" if n_open else ""))
     real = [k for k in case.calls if not k.get("practice")]
-    out.append(Step("Record", "Record the call: value against price, up to three claims and three triggers", "m8",
+    out.append(Step("Record", "Record the call: value against price, with the memo's claims and triggers (decision L8)", "m8",
                     "Module 8, end of page", DONE if real else TODO,
                     f"{len(real)} recorded" if real else ""))
     out.append(Step("Record", "Save the case to your computer (Save case): the call lives only in the file", "", "",
