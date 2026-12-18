@@ -116,6 +116,14 @@ def render_sidebar(p: ReadingPack, c: CaseState, an: CaseAnalysis):
             mod = p.module(u["module"]) if u["module"] != "?" else None
             st.markdown(f"- {'**' if u['critical'] else ''}{u['label']}{'**' if u['critical'] else ''}: {u['status']}"
                         + (f" (Module {mod['number']})" if mod else ""))
+    from evf.memo import memo as MEMO
+    n_flags = len(MEMO.check(c)) if MEMO.has_content(c) else 0      # an empty memo is "to do", not flags
+    if sb.button(f"Investment memo ({n_flags} flags)" if n_flags else "Investment memo", key=wkey(c, "nav", "memo"),
+                 width="stretch", icon=":material/article:",
+                 type="primary" if c.nav.get("module") == "memo" else "secondary",
+                 help="One page: your claims, catalysts, risks and triggers, each with a number and a date"):
+        go("memo")
+        st.rerun()
     from evf.audit import auditor as AUD
     n_open = len(AUD.open_material(AUD.review(c, an, pack=p)))
     if sb.button(f"Thesis audit ({n_open} open)" if n_open else "Thesis audit", key=wkey(c, "nav", "audit"),

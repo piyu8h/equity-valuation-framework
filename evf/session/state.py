@@ -59,13 +59,16 @@ class CaseState:
     # Comparable companies (stage A4a, docs/24): named peers with reasons, their figures (fetched and frozen, or typed
     # with a source), exclusions, the basis, the benchmark and the premium. See evf/comparables/model.py for the shape.
     comparables: dict = field(default_factory=dict)
+    # Investment memo (stage A5a, docs/25): structured claims, the difference from the market, catalysts, risks tied to
+    # the Bear case and triggers, each dated. See evf/memo/memo.py for the shape. The facts strip is recomputed.
+    memo: dict = field(default_factory=dict)
 
     def is_empty(self) -> bool:
         """True when the user has not entered anything yet."""
         return not (self.facts or self.selection or self.inputs or self.historicals
                     or self.adjustments or self.interpretation or self.report or self.transcript or self.fundamentals
                     or self.combined or self.live_data or self.calls
-                    or self.scenarios or self.audit or self.comparables)
+                    or self.scenarios or self.audit or self.comparables or self.memo)
 
     @property
     def company_name(self) -> str:

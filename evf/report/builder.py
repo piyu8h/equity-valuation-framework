@@ -23,6 +23,7 @@ from evf.nlp.confidence import language_notes
 from evf.session.state import CaseState
 
 FACT, ESTIMATE, ASSUMPTION, JUDGEMENT, NOTE = "Fact", "Estimate", "Assumption", "Analyst judgement", "Note"
+OPINION = "Opinion"            # the analyst's own words in the investment memo (A5, Standard V(B))
 
 
 @dataclass
@@ -59,6 +60,7 @@ class Report:
     draft: bool
     draft_reasons: list
     sections: list
+    front: list = field(default_factory=list)     # unnumbered pages before section 1: the investment memo (A5a)
 
 
 def fmt(v, unit="money", currency=""):
@@ -234,15 +236,30 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
             s.bullets([f"{o.title}: '{t['input']}' +/-10% moves value between {fmt(t['low'])} and {fmt(t['high'])}" for t in o.tornado[:3]], ESTIMATE)
     sections.append(s)
 
-    # 11 Thesis
+    # 11 Thesis (from the investment memo when it has content, A5a; otherwise Module 9's earlier free text)
+    from evf.memo import memo as MEMO
+    has_memo = MEMO.has_content(case)
     s = Section(11, "Investment thesis")
-    s.para(interp.get("thesis") or "[To be written by the analyst.]", JUDGEMENT)
-    s.para(interp.get("catalysts"), JUDGEMENT)
+    if has_memo:
+        opts = MEMO.driver_options(case)
+        s.para("Set out in the investment memo at the front of this report; its claims, as structured there:", NOTE)
+        s.bullets([MEMO.claim_line(case, cl, opts) + (f" {cl['text']}" if cl.get("text") else "")
+                   for cl in MEMO.items(case, "claims")], OPINION)
+        s.bullets([f"{k.get('event') or 'event not named'} ({k.get('date') or 'no date'}; date from "
+                   f"{k.get('date_source') or 'not stated'})" for k in MEMO.items(case, "catalysts")], OPINION)
+    else:
+        s.para(interp.get("thesis") or "[To be written by the analyst.]", JUDGEMENT)
+        s.para(interp.get("catalysts"), JUDGEMENT)
     sections.append(s)
 
     # 12 Risks
     s = Section(12, "Risks")
-    s.para(interp.get("risks") or "[To be written by the analyst.]", JUDGEMENT)
+    if has_memo:
+        bear = MEMO.bear_options(case)
+        s.bullets([f"{r.get('text') or 'not described'} (through {bear.get(r.get('driver'), 'no Bear driver chosen')})"
+                   for r in MEMO.items(case, "risks")] or ["[No risk in the memo yet.]"], OPINION)
+    else:
+        s.para(interp.get("risks") or "[To be written by the analyst.]", JUDGEMENT)
     auto = []
     if an.industry["result"] == "Unattractive":
         auto.append("Industry structure is unattractive: margins may face long-term pressure.")
@@ -276,7 +293,51 @@ def build_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report
             sections.append(s)
 
     subtitle = f"Equity valuation report - prepared {date.today().isoformat()}"
-    return Report(f"{name}", subtitle, bool(draft_reasons), draft_reasons, sections)
+    front = [memo_section(case, an)] if has_memo else []
+    return Report(f"{name}", subtitle, bool(draft_reasons), draft_reasons, sections, front)
+
+
+def memo_section(case: CaseState, an: CaseAnalysis) -> Section:
+    """The investment memo (A5a, docs/25) as the report's first, unnumbered page: facts by the app, opinions by the
+    analyst in their fixed shapes, and the checker's open flags."""
+    from evf.memo import memo as MEMO
+    s = Section(None, "Investment memo")
+    st = MEMO.load_settings()
+    fl = MEMO.facts(case, an)
+    s.table(["Item", "Value", "Label", "From"], [[f.item, f.value, f.label, f.source] for f in fl], FACT)
+    opts = MEMO.driver_options(case)
+    s.table(["#", "Claim", "In the analyst's words"],
+            [[i, MEMO.claim_line(case, cl, opts), cl.get("text") or "-"]
+             for i, cl in enumerate(MEMO.items(case, "claims"), 1)], f"{OPINION}: thesis")
+    d = MEMO.memo(case).get("difference") or {}
+    if d.get("text"):
+        s.para(MEMO.difference_options(case).get(d.get("driver"), "Driver not chosen") + ".", ESTIMATE)
+        s.para(d["text"], f"{OPINION}: where the analyst differs from the market")
+    s.table(["Catalyst", "Expected", "Date from", "Bears on"],
+            [[k.get("event") or "-", k.get("date") or "-", k.get("date_source") or "-",
+              f"Claim {k['claim']}" if k.get("claim") else "-"] for k in MEMO.items(case, "catalysts")],
+            f"{OPINION}: catalysts")
+    bear = MEMO.bear_options(case)
+    s.table(["Risk", "Through the Bear case"],
+            [[r.get("text") or "-", bear.get(r.get("driver"), "not tied")] for r in MEMO.items(case, "risks")],
+            f"{OPINION}: risks")
+    s.bullets([MEMO.trigger_line(t) for t in MEMO.items(case, "triggers")], f"{OPINION}: what would change the view")
+    it = case.interpretation or {}
+    s.para(it.get("conclusion"), f"{OPINION}: conclusion")
+    s.para(it.get("recommendation"), f"{OPINION}: recommendation")
+    flags = MEMO.check(case)
+    s.bullets([f"{f.part}, {f.kind}: {f.text}" for f in flags] or None, NOTE)
+    s.para(f"Every claim and trigger is meant to be checkable: a number, a date and where to check. Checker rules: "
+           f"config/memo/memo.yaml (fingerprint {st.fingerprint[:16]}...); {len(flags)} open flag(s). The app wrote "
+           "none of the analyst's words.", NOTE)
+    return s
+
+
+def memo_report(pack: ReadingPack, case: CaseState, an: CaseAnalysis) -> Report:
+    """The memo alone, for its one-page download."""
+    name = case.company_name or "(company name not entered)"
+    return Report(f"{name}: investment memo", f"Prepared {date.today().isoformat()} - the analyst's words; facts "
+                  "from the case", False, [], [], [memo_section(case, an)])
 
 
 def confidence_section(case: CaseState) -> Section | None:
@@ -749,8 +810,8 @@ def to_markdown(rep: Report) -> str:
     out = [f"# {rep.title}", f"*{rep.subtitle}*", ""]
     if rep.draft:
         out += [f"> **DRAFT: {'; '.join(rep.draft_reasons)}.**", ""]
-    for s in rep.sections:
-        out.append(f"## {s.number}. {s.title}")
+    for s in list(rep.front) + list(rep.sections):
+        out.append(f"## {s.number}. {s.title}" if s.number is not None else f"## {s.title}")
         for b in s.blocks:
             tag = f"`{b.label}` " if b.label else ""
             if b.kind == "para":

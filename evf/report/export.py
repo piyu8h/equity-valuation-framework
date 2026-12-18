@@ -34,7 +34,8 @@ def _latin1(text) -> str:
 
 
 LABEL_COLOURS = {"Fact": (33, 102, 172), "Estimate": (27, 120, 55), "Assumption": (178, 104, 0),
-                 "Analyst judgement": (118, 42, 131), "Note": (90, 90, 90), "Unresolved": (190, 30, 45)}
+                 "Analyst judgement": (118, 42, 131), "Note": (90, 90, 90), "Unresolved": (190, 30, 45),
+                 "Opinion": (118, 42, 131)}
 
 
 def _mc(pdf: FPDF, h: float, text: str, **kw):
@@ -77,11 +78,13 @@ def to_pdf(rep: Report) -> bytes:
         pdf.set_font("Helvetica", "B", 10)
         _mc(pdf, 6, _latin1("DRAFT - " + "; ".join(rep.draft_reasons)), fill=True)
         pdf.ln(2)
-    for s in rep.sections:
+    for k, s in enumerate(list(rep.front) + list(rep.sections)):
+        if rep.front and k == len(rep.front) and rep.sections:
+            pdf.add_page()                       # the memo stands on its own first page (A5a)
         pdf.set_text_color(20)
         pdf.set_font("Helvetica", "B", 13)
         pdf.ln(2)
-        _mc(pdf, 7, _latin1(f"{s.number}. {s.title}"))
+        _mc(pdf, 7, _latin1(f"{s.number}. {s.title}" if s.number is not None else s.title))
         for b in s.blocks:
             if b.label:
                 base = b.label.split(" (")[0].split(":")[0]

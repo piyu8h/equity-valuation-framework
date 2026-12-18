@@ -88,6 +88,12 @@ def checklist(pack, case, states: dict) -> list[Step]:
         out.append(Step("Scenarios", "Type Bear and Bull values for each driver, each with a reason, against the "
                         "evidence shown", "m7", "Module 7, Scenarios", DONE if n else TODO,
                         f"{n} values, {len(S.checks(case))} flags" if n else ""))
+    from evf.memo import memo as MEMO
+    mf = MEMO.check(case) if MEMO.has_content(case) else []
+    out.append(Step("Memo", "Write the investment memo: claims with a number and a date, where you differ from the "
+                    "market, catalysts, risks tied to the Bear case, triggers", "memo", "Investment memo",
+                    DONE if MEMO.has_content(case) and not mf else (OPEN if MEMO.has_content(case) else TODO),
+                    f"{len(mf)} flags" if MEMO.has_content(case) and mf else ""))
     from evf.audit import auditor as AUD
     items = AUD.review(case, pack=pack)
     om = AUD.open_material(items)

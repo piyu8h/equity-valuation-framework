@@ -1,0 +1,16 @@
+# The investment memo (stage A5, docs/25; decisions L1-L10 approved 18 December 2026).
+# Limits and word lists for the memo's checker. They raise flags only; nothing you write is ever changed (P8).
+# The report names this file and its fingerprint.
+version: 1
+limits:
+  max_claims: 3             # L2: at most this many claims (at least 1)
+  max_items: 3              # catalysts, risks and triggers: at most this many each
+  total_words: 350          # L3: your own text in the whole memo (one page)
+  sentence_words: 40        # L3: one claim, risk, trigger or catalyst sentence
+  base_points: 2            # L3 (A5b): a claim more than this many percentage points from Base is "differs from your model"
+  base_relative_pct: 20     # L3 (A5b): ... or more than this % away, for figures that are not percentages
+units: ["%", "x", "amount", "days", "years"]
+# Words that say how good something is without saying how much. Flagged only in a sentence with no number (L3).
+vague_words: [strong, robust, significant, significantly, attractive, well positioned, well-positioned, best-in-class,
+              best in class, undervalued, overvalued, compelling, solid, healthy, superior, dominant, world-class,
+              leading, cheap, expensive, huge, massive, substantial, meaningful, sustainable, resilient]

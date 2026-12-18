@@ -55,6 +55,9 @@ def main():
             render_decision_log(p, c)        # decision log (A7a): reads the case, never changes a value
         elif module == "calls":
             render_track_record(p, c)        # recorded calls and reviews (A7b): never changes a value
+        elif module == "memo":
+            from evf.ui.page_memo import render_memo
+            render_memo(p, c, analyse(p, c, with_sensitivity=False))     # Investment memo (A5a): your words, checked
         elif module == "audit":
             from evf.ui.page_audit import render_audit
             render_audit(p, c, analyse(p, c, with_sensitivity=False))   # Thesis audit (A9a): answers only
